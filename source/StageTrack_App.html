@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StageTrack — Rally Parts Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f6f8;--bg2:#ffffff;--bg3:#f0f1f4;--bg4:#e8eaee;--bg5:#dde0e6;
+  --border:#e2e5eb;--border2:#d0d4dc;
+  --text:#1a1d23;--text2:#4a5060;--text3:#8a90a0;
+  --red:#d32f2f;--red2:#b71c1c;--amber:#e65100;--green:#2e7d32;
+  --blue:#1565c0;--teal:#00695c;--purple:#6a1b9a;
+  --fh:'Bebas Neue',sans-serif;--fb:'DM Sans',sans-serif;--fm:'DM Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--fb);font-size:14px;overflow:hidden}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* Layout */
+#app{display:flex;height:100vh}
+.sidebar{width:220px;min-width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;transition:width .2s}
+.sidebar.collapsed{width:52px;min-width:52px}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:52px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:10px;flex-shrink:0}
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* Sidebar */
+.sidebar-logo{padding:0 16px;height:52px;display:flex;align-items:center;border-bottom:1px solid var(--border);gap:10px;flex-shrink:0}
+.logo-mark{width:28px;height:28px;background:var(--red);display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:2px}
+.logo-text{font-family:var(--fh);font-size:22px;letter-spacing:2px;white-space:nowrap;overflow:hidden}
+.logo-text span{color:var(--red)}
+.nav-group{padding:8px 0;border-bottom:1px solid var(--border)}
+.nav-label{padding:4px 16px 2px;font-size:9px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--text3);white-space:nowrap;overflow:hidden}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 16px;cursor:pointer;color:var(--text2);font-size:13px;border-left:2px solid transparent;transition:all .12s;white-space:nowrap;user-select:none}
+.nav-item:hover{color:var(--text);background:var(--bg3)}
+.nav-item.active{color:var(--text);border-left-color:var(--red);background:rgba(211,47,47,.08)}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-label-text{overflow:hidden}
+.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-label-text,.sidebar.collapsed .logo-text,.sidebar.collapsed .sb-car-detail{display:none}
+.sidebar.collapsed .nav-item{padding:10px;justify-content:center}
+.sidebar-bottom{margin-top:auto;padding:12px;border-top:1px solid var(--border);flex-shrink:0}
+.sb-car{background:var(--bg3);border:1px solid var(--border2);border-radius:5px;padding:10px 12px;cursor:pointer}
+.sb-car:hover{border-color:var(--text3)}
+.sb-car-name{font-family:var(--fh);font-size:16px;letter-spacing:1px}
+.sb-car-detail{font-size:11px;color:var(--text3);margin-top:2px}
+.car-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px}
+.nb{position:relative}
+.nb-dot{position:absolute;top:-3px;right:-3px;width:8px;height:8px;background:var(--red);border-radius:50%;border:2px solid var(--bg2)}
+
+/* Topbar */
+.topbar-title{font-family:var(--fh);font-size:18px;letter-spacing:1px;white-space:nowrap}
+.spacer{flex:1}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge-green{background:rgba(46,125,50,.1);color:var(--green)}
+.badge-red{background:rgba(211,47,47,.1);color:var(--red)}
+.badge-amber{background:rgba(230,81,0,.1);color:var(--amber)}
+.badge-blue{background:rgba(21,101,192,.1);color:var(--blue)}
+.badge-gray{background:var(--bg4);color:var(--text2)}
+.badge-teal{background:rgba(0,105,92,.1);color:var(--teal)}
+.badge-purple{background:rgba(106,27,154,.1);color:var(--purple)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-size:13px;cursor:pointer;font-family:var(--fb);transition:all .12s;white-space:nowrap}
+.btn:hover{background:var(--bg4);border-color:var(--text3)}
+.btn-red{background:var(--red);border-color:var(--red);color:#fff}
+.btn-red:hover{background:var(--red2);border-color:var(--red2)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-icon{padding:6px;width:30px;height:30px;justify-content:center}
+.btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:16px}
+.card-sm{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:12px}
+.stat{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:14px 16px}
+.stat-label{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.stat-val{font-family:var(--fh);font-size:26px;letter-spacing:1px;line-height:1}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:4px}
+
+/* Grids */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.gap{margin-bottom:18px}
+
+/* Alerts */
+.alert{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:5px;border:1px solid;margin-bottom:8px}
+.alert svg{width:15px;height:15px;flex-shrink:0;margin-top:1px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.alert-red{background:rgba(211,47,47,.07);border-color:rgba(211,47,47,.3);color:var(--red)}
+.alert-amber{background:rgba(230,81,0,.07);border-color:rgba(230,81,0,.3);color:var(--amber)}
+.alert-title{font-weight:600;font-size:13px}
+.alert-sub{font-size:12px;opacity:.75;margin-top:2px}
+
+/* Progress */
+.prog{background:var(--bg5);border-radius:2px;height:3px;overflow:hidden;margin-top:5px}
+.prog-fill{height:100%;border-radius:2px;transition:width .3s}
+.pg{background:var(--green)}.pa{background:var(--amber)}.pr{background:var(--red)}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:7px 10px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);font-weight:500;font-family:var(--fm);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(0,0,0,.02);color:var(--text)}
+.tb{font-weight:600;color:var(--text)}
+.tm{font-family:var(--fm);font-size:12px}
+
+/* Section header */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sh-title{font-family:var(--fh);font-size:14px;letter-spacing:1px;color:var(--text2);text-transform:uppercase}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;background:var(--bg3);border-radius:5px;padding:3px;width:fit-content;margin-bottom:16px}
+.tab{padding:5px 14px;border-radius:4px;cursor:pointer;font-size:12px;color:var(--text2);transition:all .12s;font-weight:500;user-select:none}
+.tab.active{background:var(--bg2);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.5)}
+
+/* Forms */
+.form-row{margin-bottom:12px}
+.form-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:5px;display:block;font-family:var(--fm)}
+input.fi,select.fi,textarea.fi{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:8px 10px;color:var(--text);font-family:var(--fb);font-size:13px;outline:none;transition:border-color .12s}
+input.fi:focus,select.fi:focus,textarea.fi:focus{border-color:var(--blue)}
+select.fi option{background:var(--bg2)}
+textarea.fi{resize:vertical;min-height:70px}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+/* Radio pills */
+.rg{display:flex;gap:6px}
+.rp{flex:1;padding:8px;border:1px solid var(--border2);border-radius:4px;background:var(--bg3);color:var(--text2);text-align:center;cursor:pointer;font-size:12px;font-weight:500;transition:all .12s;user-select:none}
+.rp.rp-wear{border-color:var(--amber);color:var(--amber);background:rgba(230,81,0,.07)}
+.rp.rp-impact{border-color:var(--red);color:var(--red);background:rgba(211,47,47,.07)}
+.rp.rp-preventive{border-color:var(--blue);color:var(--blue);background:rgba(21,101,192,.08)}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;width:520px;max-width:100%;max-height:90vh;overflow-y:auto;padding:24px}
+.modal-lg{width:720px}
+.modal-title{font-family:var(--fh);font-size:22px;letter-spacing:1px;margin-bottom:18px}
+.modal-footer{display:flex;gap:8px;margin-top:18px;justify-content:flex-end}
+
+/* Stage rows */
+.stage-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:4px;background:var(--bg3);border:1px solid var(--border);margin-bottom:5px}
+.stc{font-family:var(--fm);font-size:11px;color:var(--text3);width:56px;flex-shrink:0}
+.sname{flex:1;font-size:13px;color:var(--text2)}
+.sdist{font-family:var(--fm);font-size:12px;text-align:right;color:var(--text2)}
+.sdist small{display:block;font-size:10px;color:var(--text3)}
+.stage-ss{background:rgba(211,47,47,.04);border-color:rgba(211,47,47,.2)}
+.stage-ss .stc{color:var(--red)}
+.stage-ss .sname{color:var(--text);font-weight:500}
+.stage-svc{background:rgba(230,81,0,.04);border-color:rgba(230,81,0,.2)}
+.stage-svc .stc{color:var(--amber)}
+
+/* Fuel chart */
+.fbar-row{display:flex;align-items:center;gap:10px;margin-bottom:5px}
+.fbar-label{font-size:11px;color:var(--text2);width:170px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--fm)}
+.fbar-bg{flex:1;height:20px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.fbar-fill{height:100%;display:flex;align-items:center;padding-left:6px;font-size:10px;font-weight:600;font-family:var(--fm);transition:width .4s;color:#fff}
+.fss{background:rgba(211,47,47,.75)}
+.ftc{background:rgba(21,101,192,.65)}
+.fval{width:48px;text-align:right;font-size:11px;font-family:var(--fm);color:var(--text2)}
+
+/* Login */
+.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.login-box{width:420px;padding:48px}
+.login-logo{font-family:var(--fh);font-size:52px;letter-spacing:4px;margin-bottom:6px}
+.login-logo span{color:var(--red)}
+.login-tag{font-size:12px;color:var(--text3);letter-spacing:2px;margin-bottom:36px;text-transform:uppercase}
+.err-msg{background:rgba(211,47,47,.07);border:1px solid rgba(229,57,53,.25);border-radius:4px;padding:10px 12px;font-size:12px;color:var(--red);margin-bottom:12px}
+
+/* Notif toast */
+.notif{position:fixed;top:20px;right:20px;background:var(--bg3);border:1px solid var(--border2);border-radius:5px;padding:12px 16px;z-index:9999;max-width:320px;transform:translateX(200%);transition:transform .25s;pointer-events:none}
+.notif.show{transform:none}
+.notif-ok{border-left:3px solid var(--green)}
+.notif-err{border-left:3px solid var(--red)}
+.notif-title{font-weight:600;font-size:13px}
+.notif-sub{font-size:12px;color:var(--text2);margin-top:2px}
+
+/* Empty */
+.empty{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-ico{font-size:40px;margin-bottom:12px;opacity:.4}
+.empty-title{font-family:var(--fh);font-size:18px;letter-spacing:1px;color:var(--text2);margin-bottom:8px}
+
+/* Expiry colours */
+.ex-ok{color:var(--green)}.ex-warn{color:var(--amber)}.ex-crit{color:var(--red);font-weight:600}.ex-expired{color:var(--red);font-weight:700}
+
+/* Life bar */
+.lc{display:flex;align-items:center;gap:6px}
+.lp{font-family:var(--fm);font-size:12px;min-width:34px}
+.lb{flex:1}
+
+/* Wear dot */
+.wd{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+.wd-ok{background:var(--green)}.wd-warn{background:var(--amber)}.wd-crit{background:var(--red);box-shadow:0 0 5px rgba(211,47,47,.4)}
+
+@media(max-width:1100px){.g5{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:800px){.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="notif" class="notif"><div id="nt" class="notif-title"></div><div id="ns" class="notif-sub"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>
+'use strict';
+// ── Shorthand createElement ──────────────────────────────────────
+const e = React.createElement;
+const { useState, useEffect, useCallback, useMemo, useRef } = React;
+
+// ── Notifications ────────────────────────────────────────────────
+function toast(title, sub, type) {
+  type = type || 'ok';
+  document.getElementById('nt').textContent = title;
+  document.getElementById('ns').textContent = sub || '';
+  var el = document.getElementById('notif');
+  el.className = 'notif notif-' + type + ' show';
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(function(){ el.className = 'notif notif-' + type; }, 3000);
+}
+
+// ── Helpers ──────────────────────────────────────────────────────
+function uid() { return 'x' + Math.random().toString(36).slice(2,9); }
+function fmtTime(ms) {
+  if (!ms) return '—';
+  var s = Math.floor(ms/1000), m = Math.floor(s/60), h = Math.floor(m/60);
+  return (h>0?h+':':'') + (h>0?String(m%60).padStart(2,'0'):m%60) + ':' + String(s%60).padStart(2,'0');
+}
+function lifeOf(used, interval) {
+  var pct = Math.min(100, Math.round(used/interval*100));
+  if (pct >= 90) return { pct:pct, s:'crit', pc:'pr', dc:'wd-crit', lbl:'REPLACE' };
+  if (pct >= 70) return { pct:pct, s:'warn', pc:'pa', dc:'wd-warn', lbl:'DUE SOON' };
+  return { pct:pct, s:'ok', pc:'pg', dc:'wd-ok', lbl:'OK' };
+}
+function expiry(dt) {
+  if (!dt) return { cls:'ex-ok', lbl:'Not set' };
+  var days = Math.round((new Date(dt) - new Date()) / 86400000);
+  if (days < 0)  return { cls:'ex-expired', lbl:'EXPIRED ' + Math.abs(days) + 'd ago' };
+  if (days < 30) return { cls:'ex-crit',    lbl: days + 'd remaining' };
+  if (days < 90) return { cls:'ex-warn',    lbl: days + 'd remaining' };
+  return { cls:'ex-ok', lbl: dt };
+}
+function badgeCls(s) { return 'badge badge-' + (s==='crit'?'red':s==='warn'?'amber':'green'); }
+
+// ── LocalStorage store ───────────────────────────────────────────
+var SK = 'stagetrack_v2';
+function loadStore() { try { var s=localStorage.getItem(SK); if(s) return JSON.parse(s); } catch(e){} return null; }
+function saveStore(d) { try { localStorage.setItem(SK, JSON.stringify(d)); } catch(e){} }
+
+// ── Seed data ────────────────────────────────────────────────────
+var SEED = {
+  user: { name:'Rally Driver', email:'driver@stagetrack.app' },
+  team: { id:'t1', name:'Tarmac Motorsport', tier:'duo' },
+  cars: [
+    { id:'c1', teamId:'t1', make:'Subaru', model:'WRX STI', year:2020, number:'47', cls:'GR N5',
+      engine:'EJ20T', disp:'2.0L Turbo', gbox:'Sequential 6-spd',
+      tank:80, lL100:22, ssL100:50, engEq:847, gbEq:2140, engHr:312, totalEq:847,
+      grav:70, tarm:20, snow:0, notes:'Safari spec. Upgraded air filter for fesh-fesh.' },
+    { id:'c2', teamId:'t1', make:'Subaru', model:'WRX STI', year:2021, number:'55', cls:'GR N5',
+      engine:'EJ20T', disp:'2.0L Turbo', gbox:'Sequential 6-spd',
+      tank:80, lL100:22, ssL100:50, engEq:1204, gbEq:3450, engHr:400, totalEq:1204,
+      grav:60, tarm:30, snow:10, notes:'European spec. Shared pool with Car 47.' },
+    { id:'c3', teamId:'t1', make:'Ford', model:'Escort Mk2', year:1980, number:'11', cls:'Historic Group 4',
+      engine:'BDG/BDT', disp:'1.8L Pinto OHC (BDG)', gbox:'Hewland 5-spd Dog Engagement',
+      tank:100, lL100:22.2, ssL100:50, engEq:3240, gbEq:1800, engHr:188, totalEq:3240,
+      grav:80, tarm:15, snow:5, notes:'Full Group 4 historic spec. Fully seam-welded shell. BDG engine built by Brian Hart Engineering. Bilstein dampers. 4.5km/L liaison, 2km/L competitive. ZF limited-slip diff.' }
+  ],
+  events: [
+    { id:'ev1', carId:'c1', name:'Safari Rally Kenya 2026', country:'Kenya',
+      surface:'Gravel/Fesh-fesh', start:'2026-03-12', end:'2026-03-15',
+      status:'active', mult:2.5, ssKm:313.99, liKm:823.35, eqKm:1607 }
+  ],
+  stages: [
+    { id:'s1',  evId:'ev1', tc:'TC0',    name:'Parc Ferme OUT',              type:'tc',      km:0,     eq:0,      ord:1  },
+    { id:'s2',  evId:'ev1', tc:'TC1',    name:'Liaison to Camp Moran',        type:'liaison', km:40.82, eq:40.82,  ord:2  },
+    { id:'s3',  evId:'ev1', tc:'SS1',    name:'Camp Moran 1',                 type:'ss',      km:24.35, eq:60.88,  ord:3,  ms:null },
+    { id:'s4',  evId:'ev1', tc:'TC2',    name:'Liaison to Mzabibu',           type:'liaison', km:44.65, eq:44.65,  ord:4  },
+    { id:'s5',  evId:'ev1', tc:'SS2',    name:'Mzabibu 1',                    type:'ss',      km:8.86,  eq:22.15,  ord:5,  ms:1122400 },
+    { id:'s6',  evId:'ev1', tc:'Flexi-A',name:'Flexi Service — WRTI Naivasha',type:'service', km:0,     eq:0,      ord:6  },
+    { id:'s7',  evId:'ev1', tc:'SS4',    name:'Loldia 1',                     type:'ss',      km:18.95, eq:47.38,  ord:7,  ms:null },
+    { id:'s8',  evId:'ev1', tc:'SS5',    name:'Kengen Geothermal 1',           type:'ss',      km:13.16, eq:32.90,  ord:8,  ms:null },
+    { id:'s9',  evId:'ev1', tc:'SS6',    name:'Kedong 1',                     type:'ss',      km:13.79, eq:34.48,  ord:9,  ms:null },
+    { id:'s10', evId:'ev1', tc:'SVC-B',  name:'Service B — WRTI Naivasha',    type:'service', km:0,     eq:0,      ord:10 },
+    { id:'s11', evId:'ev1', tc:'SS7',    name:'Kedong 2',                     type:'ss',      km:13.79, eq:34.48,  ord:11, ms:null },
+    { id:'s12', evId:'ev1', tc:'SS8',    name:'Kengen Geothermal 2',           type:'ss',      km:13.16, eq:32.90,  ord:12, ms:null },
+    { id:'s13', evId:'ev1', tc:'SS9',    name:'Loldia 2',                     type:'ss',      km:18.95, eq:47.38,  ord:13, ms:null },
+    { id:'s14', evId:'ev1', tc:'SS10',   name:'Mzabibu 2',                    type:'ss',      km:8.86,  eq:22.15,  ord:14, ms:null },
+    { id:'s15', evId:'ev1', tc:'SVC-C',  name:'Service C — WRTI Naivasha',    type:'service', km:0,     eq:0,      ord:15 },
+    { id:'s16', evId:'ev1', tc:'SS11',   name:'Soysambu 1',                   type:'ss',      km:24.94, eq:62.35,  ord:16, ms:null },
+    { id:'s17', evId:'ev1', tc:'SS12',   name:'Elmenteita 1 (Live TV)',        type:'ss',      km:18.01, eq:45.03,  ord:17, ms:null },
+    { id:'s18', evId:'ev1', tc:'SS13',   name:'Sleeping Warrior 1',           type:'ss',      km:18.41, eq:46.03,  ord:18, ms:null },
+    { id:'s19', evId:'ev1', tc:'SS16',   name:'Sleeping Warrior 2 (shortened)',type:'ss',      km:13.89, eq:34.73,  ord:19, ms:null, note:'Shortened per Bulletin 7' },
+    { id:'s20', evId:'ev1', tc:'SS20',   name:"Hell's Gate (Power Stage)",     type:'ss',      km:10.48, eq:26.20,  ord:20, ms:null }
+  ],
+  parts: [
+    { id:'p1',  carId:'c1', name:'Front shock absorber LH', sys:'Suspension', pn:'SHK-F-LH-001', sup:'Reiger',       int:1200, used:680  },
+    { id:'p2',  carId:'c1', name:'Front shock absorber RH', sys:'Suspension', pn:'SHK-F-RH-001', sup:'Reiger',       int:1200, used:1148 },
+    { id:'p3',  carId:'c1', name:'Front wheel bearing LH',  sys:'Drivetrain', pn:'WB-F-LH-001',  sup:'SKF',          int:650,  used:643  },
+    { id:'p4',  carId:'c1', name:'Front wheel bearing RH',  sys:'Drivetrain', pn:'WB-F-RH-001',  sup:'SKF',          int:650,  used:610  },
+    { id:'p5',  carId:'c1', name:'Rear wheel bearing LH',   sys:'Drivetrain', pn:'WB-R-LH-001',  sup:'FAG',          int:800,  used:310  },
+    { id:'p6',  carId:'c1', name:'Front brake pads',        sys:'Brakes',     pn:'BP-F-001',      sup:'Ferodo DS2500',int:400,  used:387  },
+    { id:'p7',  carId:'c1', name:'Rear brake pads',         sys:'Brakes',     pn:'BP-R-001',      sup:'Ferodo DS2500',int:500,  used:210  },
+    { id:'p8',  carId:'c1', name:'Front ARB drop link LH',  sys:'Suspension', pn:'ARB-DL-F-001',  sup:'Whiteline',    int:600,  used:580  },
+    { id:'p9',  carId:'c1', name:'Engine (rebuild)',         sys:'Engine',     pn:'ENG-ASM-001',   sup:'Subaru Sport', int:10000,used:847  },
+    { id:'p10', carId:'c1', name:'Gearbox service',         sys:'Gearbox',    pn:'GB-ASM-001',    sup:'Albins',       int:3000, used:2140 },
+    { id:'p11', carId:'c1', name:'CV boot front LH',        sys:'Drivetrain', pn:'CVB-F-LH-001',  sup:'GKN',          int:1000, used:840  },
+    { id:'p12', carId:'c1', name:'Air filter',               sys:'Engine',     pn:'ENG-AF-001',    sup:'ITG',          int:500,  used:247  },
+    { id:'p13', carId:'c1', name:'Front brake disc LH',     sys:'Brakes',     pn:'BD-F-LH-001',   sup:'Brembo',       int:2000, used:847  },
+    { id:'p14', carId:'c1', name:'Rear shock absorber LH',  sys:'Suspension', pn:'SHK-R-LH-001',  sup:'Reiger',       int:1400, used:420  }
+  ],
+  failures: [
+    { id:'f1', carId:'c1', part:'Front ARB link LH',        mode:'impact',     stage:'SS-3',       eq:310, int:null, notes:'Hit rock on crest — link bent',    date:'2026-04-18' },
+    { id:'f2', carId:'c1', part:'Front wheel bearing LH',   mode:'wear',       stage:'Post-service',eq:820, int:820,  notes:'End of service life',              date:'2026-03-15' },
+    { id:'f3', carId:'c1', part:'Rear driveshaft CV boot',  mode:'wear',       stage:'Post-event', eq:990, int:990,  notes:'',                                 date:'2025-11-20' },
+    { id:'f4', carId:'c1', part:'Front shock absorber RH',  mode:'impact',     stage:'SS-6',       eq:580, int:null, notes:'Rock strike on landing — body contact', date:'2025-07-14' }
+  ],
+  consumables: [
+    { id:'k1', carId:'c1', name:'Engine Oil 5W-40',    cat:'Engine Oil', pn:'OIL-ENG',    sup:'Castrol', spec:'Castrol Edge 5W-40',        grade:'5W-40',   intEq:2000, lastEq:1340, stockL:6,   minL:6   },
+    { id:'k2', carId:'c1', name:'Gearbox Oil',          cat:'Gearbox Oil',pn:'OIL-GB',     sup:'Motul',   spec:'Motul Gear 300 75W-90',     grade:'75W-90',  intEq:3000, lastEq:2140, stockL:3,   minL:6   },
+    { id:'k3', carId:'c1', name:'Front Diff Oil',       cat:'Diff Oil',   pn:'OIL-DIFF-F', sup:'Motul',   spec:'Motul Gear 300 75W-90',     grade:'75W-90',  intEq:1500, lastEq:1480, stockL:1.2, minL:1.2 },
+    { id:'k4', carId:'c1', name:'Rear Diff Oil',        cat:'Diff Oil',   pn:'OIL-DIFF-R', sup:'Motul',   spec:'Motul Gear 300 75W-90',     grade:'75W-90',  intEq:1500, lastEq:1250, stockL:1.2, minL:1.2 },
+    { id:'k5', carId:'c1', name:'Brake Fluid DOT 5.1',  cat:'Brake Fluid',pn:'FLD-BRK',    sup:'Castrol', spec:'Castrol SRF Racing',        grade:'DOT 5.1', intEq:null, perEv:true,  stockL:0.5, minL:1   },
+    { id:'k6', carId:'c1', name:'Coolant',               cat:'Coolant',    pn:'FLD-CLT',    sup:'Comma',   spec:'Comma Xstream G48 50:50',   grade:'G48',     intEq:5000, lastEq:2200, stockL:8,   minL:8   }
+  ],
+  safety: [
+    { id:'sa1', carId:'c1', name:'Driver Harness Sparco 6pt',   cat:'Harness',     serial:'SP-2021-0847', homo:'FIA 8853-2016', mfg:'2021-03-01', exp:'2026-03-01' },
+    { id:'sa2', carId:'c1', name:'Co-driver Harness Sparco 6pt',cat:'Harness',     serial:'SP-2022-1024', homo:'FIA 8853-2016', mfg:'2022-06-01', exp:'2027-06-01' },
+    { id:'sa3', carId:'c1', name:'Driver Helmet Bell HP77',      cat:'Helmet',      serial:'BL-HP77-3341', homo:'FIA 8860-2018', mfg:'2022-01-01', exp:'2027-01-01' },
+    { id:'sa4', carId:'c1', name:'Driver Suit Sparco X-Light',   cat:'Suit',        serial:'SP-XL-4421',   homo:'FIA 8856-2018', mfg:'2021-06-01', exp:'2026-06-01' },
+    { id:'sa5', carId:'c1', name:'Roll Cage FIA Passport',       cat:'Cage',        serial:'CAGE-47-001',  homo:'FIA App J',     mfg:'2020-01-01', exp:'2025-12-31' },
+    { id:'sa6', carId:'c1', name:'Fire Suppression System',      cat:'Fire System', serial:'FS-2023-0044', homo:'FIA 8865-2015', mfg:'2023-08-01', exp:'2025-08-01' },
+    { id:'sa7', carId:'c1', name:'Competition Licence Driver',   cat:'Licence',     serial:'KMF-2026-0147',homo:'KMF/FIA',       mfg:'2026-01-01', exp:'2026-12-31' },
+    { id:'sa8', carId:'c1', name:'FIA Fuel Cell Bladder ATL',    cat:'Fuel Cell',   serial:'ATL-BLD-47',   homo:'FIA FT3.5',     mfg:'2019-01-01', exp:'2029-01-01' },
+    { id:'sa9', carId:'c1', name:'HANS Device Driver',           cat:'HANS',        serial:'HANS-2022-884',homo:'FIA 8858-2010', mfg:'2022-03-01', exp:'2027-03-01' }
+  ],
+  inventory: [
+    { id:'i1', tId:'t1', name:'Wheel bearing (front)',   pn:'WB-F-001',    sup:'SKF',          rCar:0, mCar:1, van:2, pool:2, min:4 },
+    { id:'i2', tId:'t1', name:'Brake pads (front)',      pn:'BP-F-001',    sup:'Ferodo DS2500',rCar:1, mCar:0, van:2, pool:0, min:4 },
+    { id:'i3', tId:'t1', name:'ARB drop link front',     pn:'ARB-DL-001',  sup:'Whiteline',    rCar:2, mCar:0, van:4, pool:0, min:4 },
+    { id:'i4', tId:'t1', name:'Front shock absorber',    pn:'SHK-F-001',   sup:'Reiger',       rCar:0, mCar:0, van:1, pool:1, min:2 },
+    { id:'i5', tId:'t1', name:'CV boot kit front',       pn:'CVB-F-001',   sup:'GKN',          rCar:0, mCar:1, van:2, pool:1, min:4 },
+    { id:'i6', tId:'t1', name:'Engine oil 5W-40 (L)',    pn:'OIL-ENG-5W40',sup:'Castrol',      rCar:0, mCar:0, van:12,pool:0, min:18},
+    { id:'i7', tId:'t1', name:'Gearbox oil 75W-90 (L)', pn:'OIL-GB',      sup:'Motul',        rCar:0, mCar:0, van:3, pool:0, min:9 },
+    { id:'i8', tId:'t1', name:'Brake fluid DOT5.1 (L)', pn:'FLD-BRK',     sup:'Castrol SRF',  rCar:1, mCar:0, van:1, pool:0, min:2 }
+  ],
+  equipment: [
+    { id:'eq1', tId:'t1', cat:'SE-07', name:'Torque wrench 0-100 Nm',  pn:'TW-100-001',     sup:'Snap-on',  serial:'SO-TW-4421', loc:'Service Van', insp:'2026-08-01', cert:'CERT-2025-441' },
+    { id:'eq2', tId:'t1', cat:'SE-08', name:'Torque wrench 100-400 Nm',pn:'TW-400-001',     sup:'Norbar',   serial:'NB-TW-1847', loc:'Service Van', insp:'2026-08-01', cert:'CERT-2025-442' },
+    { id:'eq3', tId:'t1', cat:'SE-10', name:'Timing light',             pn:'TLIGHT-001',     sup:'Sealey',   serial:'SY-TL-0091', loc:'Service Van', insp:'2027-01-01', cert:'' },
+    { id:'eq4', tId:'t1', cat:'SE-01', name:'Hydraulic floor jack 3T',  pn:'JACK-HYD-3T-001',sup:'Sealey',  serial:'SY-J3T-2201',loc:'Service Van', insp:'2026-11-01', cert:'' },
+    { id:'eq5', tId:'t1', cat:'SE-02', name:'Hi-lift jack',             pn:'JACK-HL-001',    sup:'Hi-Lift',  serial:'HL-48-0047', loc:'Rally Car',   insp:'',           cert:'' },
+    { id:'eq6', tId:'t1', cat:'SE-21', name:'Tyre pressure gauge',      pn:'TPGAUGE-001',    sup:'Longacre', serial:'LA-TP-3301', loc:'Service Van', insp:'2026-09-01', cert:'CERT-2026-101'},
+    { id:'eq7', tId:'t1', cat:'SE-31', name:'Engine crane 1T',          pn:'CRANE-001',      sup:'Sealey',   serial:'SY-CR-0881', loc:'Workshop',    insp:'2026-06-01', cert:'LOLER-2025-88'}
+  ]
+};
+
+// ── State management (simple global store) ───────────────────────
+var _store = loadStore() || JSON.parse(JSON.stringify(SEED));
+var _listeners = [];
+function getStore() { return _store; }
+function setStore(fn) { _store = fn(_store); saveStore(_store); _listeners.forEach(function(l){ l(); }); }
+function useStore() {
+  var st = useState(0);
+  var tick = st[1];
+  useEffect(function(){
+    var fn = function(){ tick(function(n){ return n+1; }); };
+    _listeners.push(fn);
+    return function(){ _listeners = _listeners.filter(function(l){ return l!==fn; }); };
+  }, []);
+  return getStore();
+}
+
+// ── SVG icons (inline strings rendered via dangerouslySetInnerHTML workaround) 
+// We use simple path-based SVGs as React elements
+function Ico(props) {
+  var p = props.p, size = props.size || 15;
+  return e('svg', { viewBox:'0 0 24 24', width:size, height:size, fill:'none',
+    stroke:'currentColor', strokeWidth:1.8, strokeLinecap:'round', strokeLinejoin:'round',
+    style:{ flexShrink:0 } }, e('path', { d:p }));
+}
+var ICO = {
+  dash: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  car:  'M5 17H3v-5l2-5h14l2 5v5h-2M7 17v2M17 17v2',
+  ev:   'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z',
+  part: 'M12 2a4 4 0 014 4v1h1a2 2 0 012 2v9a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2h1V6a4 4 0 014-4z',
+  fail: 'M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01',
+  oil:  'M12 2v6l3 3-3 3V20M8 8l-3 3 3 3M16 8l3 3-3 3',
+  safe: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+  inv:  'M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z',
+  fuel: 'M3 22V6l7-4 7 4v16M9 22v-4h6v4M16 8h3a2 2 0 012 2v3a2 2 0 01-2 2h-3',
+  tool: 'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
+  bch:  'M18 20v-10M12 20V4M6 20v-6',
+  plus: 'M12 5v14M5 12h14',
+  save: 'M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8',
+  x:    'M18 6L6 18M6 6l12 12',
+  chk:  'M20 6L9 17l-5-5',
+  edit: 'M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z',
+  arr:  'M15 18l-6-6 6-6',
+  warn: 'M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z'
+};
+
+// Generic icon component
+function I(props) {
+  var ico = ICO[props.n] || ICO.plus;
+  return e(Ico, { p: ico, size: props.sz || 15 });
+}
+
+// ── Reusable components ──────────────────────────────────────────
+function Btn(props) {
+  return e('button', {
+    className: 'btn' + (props.red?' btn-red':'') + (props.sm?' btn-sm':'') + (props.cls?' '+props.cls:''),
+    onClick: props.onClick, style: props.style
+  }, props.ico && e(I, {n:props.ico, sz:13}), props.lbl);
+}
+function Badge(props) {
+  return e('span', { className:'badge badge-'+(props.c||'gray'), style:props.style }, props.t);
+}
+function Stat(props) {
+  return e('div', { className:'stat' },
+    e('div', { className:'stat-label' }, props.lbl),
+    e('div', { className:'stat-val', style:{ color:props.color||'var(--text)', fontSize: props.fs||26 } }, props.val),
+    props.sub && e('div', { className:'stat-sub' }, props.sub)
+  );
+}
+function SH(props) {
+  return e('div', { className:'sh'+(props.gap?' gap':'') },
+    e('span', { className:'sh-title' }, props.title),
+    props.right
+  );
+}
+function Alert(props) {
+  return e('div', { className:'alert alert-'+(props.type||'red') },
+    e(I, { n: props.type==='amber'?'warn':'fail', sz:15 }),
+    e('div', null,
+      e('div', { className:'alert-title' }, props.title),
+      props.sub && e('div', { className:'alert-sub' }, props.sub)
+    )
+  );
+}
+function Input(props) {
+  return e('div', { className:'form-row' },
+    e('label', { className:'form-label' }, props.label),
+    e('input', { className:'fi', type:props.type||'text', value:props.value||'',
+      placeholder:props.ph||'', list:props.list,
+      onChange: function(ev){ props.onChange(ev.target.value); },
+      onKeyDown: props.onEnter ? function(ev){ if(ev.key==='Enter') props.onEnter(); } : undefined
+    })
+  );
+}
+function Sel(props) {
+  return e('div', { className:'form-row' },
+    e('label', { className:'form-label' }, props.label),
+    e('select', { className:'fi', value:props.value||'', onChange:function(ev){props.onChange(ev.target.value);} },
+      props.opts.map(function(o){
+        var val = typeof o==='string'?o:o.v, lbl = typeof o==='string'?o:o.l;
+        return e('option', { key:val, value:val }, lbl);
+      })
+    )
+  );
+}
+function Textarea(props) {
+  return e('div', { className:'form-row' },
+    e('label', { className:'form-label' }, props.label),
+    e('textarea', { className:'fi', value:props.value||'', rows:3,
+      onChange:function(ev){props.onChange(ev.target.value);}
+    })
+  );
+}
+function Overlay(props) {
+  return e('div', { className:'overlay', onClick:function(ev){ if(ev.target.className==='overlay') props.onClose(); } },
+    e('div', { className:'modal'+(props.lg?' modal-lg':'') },
+      e('div', { className:'modal-title' }, props.title),
+      props.children,
+      e('div', { className:'modal-footer' },
+        e(Btn, { lbl:'Cancel', onClick:props.onClose }),
+        e(Btn, { lbl: props.saveLbl||'Save', ico:'save', red:true, onClick:props.onSave })
+      )
+    )
+  );
+}
+function ProgBar(props) {
+  var pct = Math.min(100, props.pct||0);
+  var cls = pct>=90?'pr':pct>=70?'pa':'pg';
+  return e('div', { className:'prog' },
+    e('div', { className:'prog-fill '+cls, style:{ width:pct+'%' } })
+  );
+}
+function LifeCell(props) {
+  var l = lifeOf(props.used, props.interval);
+  return e('div', { className:'lc' },
+    e('span', { className:'lp', style:{color:l.s==='crit'?'var(--red)':l.s==='warn'?'var(--amber)':'var(--green)'} }, l.pct+'%'),
+    e('div', { className:'lb' }, e(ProgBar, { pct:l.pct }))
+  );
+}
+
+// ── Pages ────────────────────────────────────────────────────────
+
+function Dashboard(props) {
+  var st = props.st;
+  var car = st.cars.find(function(c){ return c.id===props.carId; }) || st.cars[0];
+  var carParts = st.parts.filter(function(p){ return p.carId===car.id; });
+  var carCons = st.consumables.filter(function(c){ return c.carId===car.id; });
+  var carSafe = st.safety.filter(function(s){ return s.carId===car.id; });
+  var inv = st.inventory;
+  var carEv = st.events.filter(function(ev){ return ev.carId===car.id; });
+  var activeEv = carEv.find(function(ev){ return ev.status==='active'; });
+
+  var crit = carParts.filter(function(p){ return lifeOf(p.used,p.int).s==='crit'; });
+  var warn = carParts.filter(function(p){ return lifeOf(p.used,p.int).s==='warn'; });
+  var expired = carSafe.filter(function(s){ return expiry(s.exp).cls==='ex-expired'; });
+  var lowInv = inv.filter(function(i){ return (i.rCar+i.mCar+i.van+i.pool)<i.min; });
+
+  var topParts = carParts.slice().sort(function(a,b){ return (b.used/b.int)-(a.used/a.int); }).slice(0,8);
+
+  return e('div', null,
+    crit.length>0 && e(Alert, { type:'red', title:crit.length+' part(s) need immediate replacement',
+      sub: crit.map(function(p){return p.name;}).join(' · ') }),
+    expired.length>0 && e(Alert, { type:'red', title:expired.length+' safety item(s) expired',
+      sub: expired.map(function(s){return s.name;}).join(' · ') }),
+    lowInv.length>0 && e(Alert, { type:'amber', title:'Low stock: '+lowInv.length+' item(s) below minimum',
+      sub: lowInv.map(function(i){return i.name;}).join(' · ') }),
+
+    e('div', { className:'g5 gap', style:{marginTop:12} },
+      e(Stat, { lbl:'Total Eq. km', val:car.totalEq.toLocaleString()+' km', color:'var(--blue)', sub:'All events' }),
+      e(Stat, { lbl:'Engine Hours', val:car.engHr+' hrs', color:'var(--amber)', sub:'Since rebuild' }),
+      e(Stat, { lbl:'Gearbox Eq.km', val:car.gbEq.toLocaleString(), color:'var(--purple)', sub:'Since service' }),
+      e(Stat, { lbl:'Parts Critical', val:crit.length, color:crit.length>0?'var(--red)':'var(--green)', sub:warn.length+' warning' }),
+      e(Stat, { lbl:'Safety Expired', val:expired.length, color:expired.length>0?'var(--red)':'var(--green)', sub:'Check now' })
+    ),
+
+    e('div', { className:'g2 gap' },
+      e('div', { className:'card' },
+        e(SH, { title:'Parts Health', right: e(Btn, { lbl:'All →', sm:true, onClick:function(){props.setPage('parts');} }) }),
+        topParts.map(function(p) {
+          var l = lifeOf(p.used, p.int);
+          return e('div', { key:p.id, style:{display:'flex',alignItems:'center',gap:10,padding:'7px 0',borderBottom:'1px solid var(--border)'} },
+            e('div', { className:'wd '+l.dc }),
+            e('div', { style:{flex:1} },
+              e('div', { style:{fontSize:13,fontWeight:500,color:'var(--text)'} }, p.name),
+              e('div', { style:{fontSize:11,color:'var(--text3)',fontFamily:'var(--fm)'} }, p.used+' / '+p.int+' Eq.km'),
+              e(ProgBar, { pct: l.pct })
+            ),
+            e(Badge, { t: l.lbl, c: l.s==='crit'?'red':l.s==='warn'?'amber':'green' })
+          );
+        })
+      ),
+
+      e('div', { className:'card' },
+        e(SH, { title: activeEv ? activeEv.name : 'No Active Event', right: e(Btn, { lbl:'Event →', sm:true, onClick:function(){props.setPage('event');} }) }),
+        activeEv ? e('div', null,
+          e('div', { className:'g3', style:{marginBottom:12} },
+            e('div', { className:'card-sm' }, e('div',{className:'stat-label'},'SS Distance'), e('div',{style:{fontFamily:'var(--fh)',fontSize:18,color:'var(--red)'}},activeEv.ssKm+' km')),
+            e('div', { className:'card-sm' }, e('div',{className:'stat-label'},'Liaison'), e('div',{style:{fontFamily:'var(--fh)',fontSize:18,color:'var(--blue)'}},activeEv.liKm+' km')),
+            e('div', { className:'card-sm' }, e('div',{className:'stat-label'},'Eq. Wear'), e('div',{style:{fontFamily:'var(--fh)',fontSize:18,color:'var(--amber)'}},activeEv.eqKm))
+          ),
+          e('div', { style:{fontSize:12,color:'var(--text3)',marginBottom:12} }, activeEv.country+' · '+activeEv.surface+' · '+activeEv.start),
+          e(SH, { title:'Consumables' }),
+          e('div', { className:'g2' },
+            carCons.slice(0,4).map(function(c) {
+              var used = c.intEq ? car.totalEq - c.lastEq : 0;
+              var dueIn = c.intEq ? Math.max(0, c.intEq - used) : null;
+              var cls = dueIn!==null?(dueIn<100?'crit':dueIn<300?'warn':'ok'):'ok';
+              return e('div', { key:c.id, className:'card-sm' },
+                e('div', { style:{fontSize:11,fontWeight:500,color:'var(--text)',marginBottom:3} }, c.name),
+                c.perEv ? e(Badge,{t:'Per event',c:'blue'}) :
+                  e('div',null,
+                    e('div',{style:{fontSize:10,fontFamily:'var(--fm)',color:'var(--text3)'}},dueIn!==null?'Due in '+dueIn+' Eq.km':'—'),
+                    e(ProgBar,{pct:c.intEq?Math.min(100,Math.round(used/c.intEq*100)):0})
+                  )
+              );
+            })
+          )
+        ) : e('div', { className:'empty', style:{padding:30} },
+            e('div',{className:'empty-ico'},'🏁'),
+            e('div',{className:'empty-title'},'No active event'),
+            e(Btn,{lbl:'Add event',sm:true,onClick:function(){props.setPage('event');}})
+          ),
+
+        e(SH, { title:'Safety & Expiry', right: e(Btn,{lbl:'View →',sm:true,onClick:function(){props.setPage('safety');}}) }),
+        carSafe.slice(0,5).map(function(s) {
+          var es = expiry(s.exp);
+          return e('div', { key:s.id, style:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'6px 0',borderBottom:'1px solid var(--border)'} },
+            e('div', { style:{fontSize:12,fontWeight:500,color:'var(--text)'} }, s.name),
+            e('span', { className: es.cls, style:{fontSize:11,fontFamily:'var(--fm)'} }, es.lbl)
+          );
+        })
+      )
+    ),
+
+    e('div', { className:'card' },
+      e(SH, { title:'Inventory Summary', right: e(Btn,{lbl:'Manage →',sm:true,onClick:function(){props.setPage('inventory');}}) }),
+      e('div', { className:'tbl-wrap' },
+        e('table', null,
+          e('thead', null, e('tr', null,
+            e('th',null,'Part'), e('th',null,'Rally Car'), e('th',null,'Mgmt Car'), e('th',null,'Service Van'), e('th',null,'Pool'), e('th',null,'Total'), e('th',null,'Min'), e('th',null,'Status')
+          )),
+          e('tbody', null, inv.map(function(i) {
+            var tot = i.rCar+i.mCar+i.van+i.pool;
+            var low = tot < i.min;
+            return e('tr', { key:i.id },
+              e('td', { className:'tb' }, i.name),
+              e('td', { className:'tm', style:{textAlign:'center'} }, i.rCar),
+              e('td', { className:'tm', style:{textAlign:'center'} }, i.mCar),
+              e('td', { className:'tm', style:{textAlign:'center'} }, i.van),
+              e('td', { className:'tm', style:{textAlign:'center',color:'var(--purple)'} }, i.pool),
+              e('td', { className:'tm tb', style:{textAlign:'center',color:low?'var(--red)':'var(--text)'} }, tot),
+              e('td', { className:'tm', style:{textAlign:'center',color:'var(--text3)'} }, i.min),
+              e('td', null, e(Badge,{t:low?'ORDER':'OK',c:low?'red':'green'}))
+            );
+          }))
+        )
+      )
+    )
+  );
+}
+
+function CarsPage(props) {
+  var st = props.st;
+  var [showWizard, setShowWizard] = useState(false);
+  var [editId, setEditId] = useState(null);
+  var [step, setStep] = useState(1);
+  var TOTAL_STEPS = 4;
+
+  var blankForm = {
+    make:'', model:'', year:2024, number:'', cls:'GR N5',
+    engine:'', disp:'', power:'', torque:'', fuelType:'Petrol',
+    gbox:'', gboxSpeeds:'5', tcType:'', diffType:'',
+    tank:80, lL100:22, ssL100:50,
+    grav:70, tarm:20, snow:0, mixed:0,
+    suspFront:'MacPherson strut', suspRear:'Multi-link',
+    shockMake:'', springRates:'',
+    tyreSize:'225/45R17', rimSize:'17x8',
+    weightMin:'', weightActual:'',
+    notes:''
+  };
+  var [form, setForm] = useState(blankForm);
+  function sf(k){ return function(v){ setForm(function(f){ var n=Object.assign({},f); n[k]=v; return n; }); }; }
+
+  function startAdd() { setForm(blankForm); setEditId(null); setStep(1); setShowWizard(true); }
+  function startEdit(car) { setForm(Object.assign({},blankForm,car)); setEditId(car.id); setStep(1); setShowWizard(true); }
+
+  function save() {
+    if (editId) {
+      setStore(function(s){ return Object.assign({},s,{cars:s.cars.map(function(c){ return c.id===editId?Object.assign({},c,form):c; })}); });
+      toast('Car updated', form.make+' '+form.model);
+    } else {
+      var newCar = Object.assign({},form,{id:uid(),teamId:'t1',engEq:0,gbEq:0,engHr:0,totalEq:0});
+      setStore(function(s){ return Object.assign({},s,{cars:s.cars.concat([newCar])}); });
+      toast('Car added', form.make+' '+form.model);
+      props.setCarId(newCar.id);
+    }
+    setShowWizard(false); setEditId(null);
+  }
+
+  // Step labels
+  var stepLabels = ['Identity','Drivetrain','Fuel & Tyres','Notes & Profile'];
+  var stepIcons  = ['🚗','⚙️','⛽','📋'];
+
+  // Render wizard step content
+  function renderStep() {
+    if (step===1) return e('div',null,
+      e('div',{style:{fontSize:13,color:'var(--text2)',marginBottom:16,lineHeight:1.6}},
+        'Start with the basics — make, model, class and car number. These are used for identification and for community benchmark matching.'
+      ),
+      e('div',{className:'fg2'},
+        e(Input,{label:'Make  (e.g. Ford, Subaru, Mitsubishi)',value:form.make,onChange:sf('make'),ph:'Ford'}),
+        e(Input,{label:'Model  (e.g. Escort Mk2, WRX STI)',value:form.model,onChange:sf('model'),ph:'Escort Mk2'})
+      ),
+      e('div',{className:'fg3'},
+        e(Input,{label:'Build / model year',type:'number',value:String(form.year),onChange:function(v){sf('year')(parseInt(v)||2024);},ph:'1980'}),
+        e(Input,{label:'Car number',value:form.number,onChange:sf('number'),ph:'11'}),
+        e(Sel,{label:'Championship class',value:form.cls,onChange:sf('cls'),opts:[
+          'GR N5','GR N4','GR N3','GR N2','GR N1',
+          'GR Rally2','GR Rally3','GR Rally4',
+          'Group A','Group B','Group N',
+          'Historic Group 4','Historic Group 2','Historic Group 1',
+          'Production 4WD','Production 2WD','Custom / Other'
+        ]})
+      )
+    );
+
+    if (step===2) return e('div',null,
+      e('div',{style:{fontSize:13,color:'var(--text2)',marginBottom:16,lineHeight:1.6}},
+        'Engine and gearbox details help contextualise wear intervals and oil change schedules. Fill what you know — nothing is mandatory here.'
+      ),
+      e('div',{style:{fontSize:12,fontWeight:600,color:'var(--text2)',margin:'0 0 10px',textTransform:'uppercase',letterSpacing:1}},'Engine'),
+      e('div',{className:'fg3'},
+        e(Input,{label:'Engine code',value:form.engine,onChange:sf('engine'),ph:'BDG'}),
+        e(Input,{label:'Displacement',value:form.disp,onChange:sf('disp'),ph:'1.8L Pinto OHC'}),
+        e(Sel,{label:'Fuel type',value:form.fuelType,onChange:sf('fuelType'),opts:['Petrol','Diesel','E85','E100','Petrol / E85']})
+      ),
+      e('div',{className:'fg2'},
+        e(Input,{label:'Power output  (e.g. 240 bhp)',value:form.power,onChange:sf('power'),ph:'240 bhp'}),
+        e(Input,{label:'Torque  (e.g. 320 Nm)',value:form.torque,onChange:sf('torque'),ph:'320 Nm'})
+      ),
+      e('div',{style:{fontSize:12,fontWeight:600,color:'var(--text2)',margin:'16px 0 10px',textTransform:'uppercase',letterSpacing:1}},'Gearbox & Transmission'),
+      e('div',{className:'fg3'},
+        e(Input,{label:'Gearbox type  (e.g. H-pattern, Sequential)',value:form.gbox,onChange:sf('gbox'),ph:'Hewland 5-spd Dog Engagement'}),
+        e(Input,{label:'Number of speeds',type:'number',value:String(form.gboxSpeeds),onChange:function(v){sf('gboxSpeeds')(v);},ph:'5'}),
+        e(Input,{label:'Transfer case type  (4WD only)',value:form.tcType,onChange:sf('tcType'),ph:'e.g. Active / Mechanical centre diff'})
+      ),
+      e(Input,{label:'Differential type  (e.g. ZF LSD, Torsen, Mechanical)',value:form.diffType,onChange:sf('diffType'),ph:'ZF limited-slip diff'})
+    );
+
+    if (step===3) return e('div',null,
+      e('div',{style:{fontSize:13,color:'var(--text2)',marginBottom:16,lineHeight:1.6}},
+        'Fuel consumption figures feed directly into the fuel planner for every event on this car. Enter from experience — you can update these any time as you gather more data.'
+      ),
+      e('div',{style:{fontSize:12,fontWeight:600,color:'var(--text2)',margin:'0 0 10px',textTransform:'uppercase',letterSpacing:1}},'Fuel System'),
+      e('div',{className:'fg3'},
+        e(Input,{label:'Tank capacity  (litres)',type:'number',value:String(form.tank),onChange:function(v){sf('tank')(parseFloat(v)||80);},ph:'100'}),
+        e(Input,{label:'Liaison consumption  (L/100 km)',type:'number',value:String(form.lL100),onChange:function(v){sf('lL100')(parseFloat(v)||22);},ph:'22'}),
+        e(Input,{label:'Competitive SS consumption  (L/100 km)',type:'number',value:String(form.ssL100),onChange:function(v){sf('ssL100')(parseFloat(v)||50);},ph:'50'})
+      ),
+      e('div',{style:{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:4,padding:'10px 14px',fontSize:12,color:'var(--text2)',marginBottom:16,lineHeight:1.6}},
+        '📏  Equivalent: Liaison = ',e('strong',null,form.lL100?Math.round(100/form.lL100*10)/10:'—'),' km/L   ·   SS = ',
+        e('strong',null,form.ssL100?Math.round(100/form.ssL100*10)/10:'—'),' km/L'
+      ),
+      e('div',{style:{fontSize:12,fontWeight:600,color:'var(--text2)',margin:'0 0 10px',textTransform:'uppercase',letterSpacing:1}},'Suspension'),
+      e('div',{className:'fg2'},
+        e(Input,{label:'Front suspension type',value:form.suspFront,onChange:sf('suspFront'),ph:'MacPherson strut'}),
+        e(Input,{label:'Rear suspension type',value:form.suspRear,onChange:sf('suspRear'),ph:'Multi-link'})
+      ),
+      e('div',{className:'fg2'},
+        e(Input,{label:'Shock absorber make / model',value:form.shockMake,onChange:sf('shockMake'),ph:'Bilstein / Reiger / Ohlins'}),
+        e(Input,{label:'Spring rates F/R  (e.g. 600/450 Nm/m)',value:form.springRates,onChange:sf('springRates'),ph:'600/450 Nm/m'})
+      ),
+      e('div',{style:{fontSize:12,fontWeight:600,color:'var(--text2)',margin:'16px 0 10px',textTransform:'uppercase',letterSpacing:1}},'Tyres & Weight'),
+      e('div',{className:'fg2'},
+        e(Input,{label:'Default tyre size',value:form.tyreSize,onChange:sf('tyreSize'),ph:'225/45R17'}),
+        e(Input,{label:'Rim size',value:form.rimSize,onChange:sf('rimSize'),ph:'17x8'})
+      ),
+      e('div',{className:'fg2'},
+        e(Input,{label:'Min. homologated weight  (kg)',type:'number',value:String(form.weightMin||''),onChange:function(v){sf('weightMin')(v);},ph:'960'}),
+        e(Input,{label:'Actual competition weight  (kg)',type:'number',value:String(form.weightActual||''),onChange:function(v){sf('weightActual')(v);},ph:'980'})
+      )
+    );
+
+    if (step===4) return e('div',null,
+      e('div',{style:{fontSize:13,color:'var(--text2)',marginBottom:16,lineHeight:1.6}},
+        'Surface profile is used to match your wear data against community benchmarks for similar cars on similar events. Set percentages that reflect your typical season.'
+      ),
+      e('div',{style:{fontSize:12,fontWeight:600,color:'var(--text2)',margin:'0 0 10px',textTransform:'uppercase',letterSpacing:1}},'Typical Surface Profile (%) — should add to 100'),
+      e('div',{className:'fg2'},
+        e(Input,{label:'Gravel %',type:'number',value:String(form.grav),onChange:function(v){sf('grav')(parseInt(v)||0);},ph:'80'}),
+        e(Input,{label:'Tarmac / Asphalt %',type:'number',value:String(form.tarm),onChange:function(v){sf('tarm')(parseInt(v)||0);},ph:'15'}),
+        e(Input,{label:'Snow / Ice %',type:'number',value:String(form.snow),onChange:function(v){sf('snow')(parseInt(v)||0);},ph:'0'}),
+        e(Input,{label:'Mixed / Other %',type:'number',value:String(form.mixed||0),onChange:function(v){sf('mixed')(parseInt(v)||0);},ph:'5'})
+      ),
+      e('div',{style:{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:4,padding:'10px 14px',fontSize:12,marginBottom:16}},
+        'Total: ',e('strong',{style:{color:(form.grav+form.tarm+form.snow+(form.mixed||0))===100?'var(--green)':'var(--amber)'}},
+          (form.grav+form.tarm+form.snow+(form.mixed||0))+'%'),
+        ' ',(form.grav+form.tarm+form.snow+(form.mixed||0))===100
+          ? e('span',{style:{color:'var(--green)'}},'✓ Perfect')
+          : e('span',{style:{color:'var(--amber)'}},'— adjust to reach 100%')
+      ),
+      e('div',{style:{fontSize:12,fontWeight:600,color:'var(--text2)',margin:'0 0 10px',textTransform:'uppercase',letterSpacing:1}},'Build Notes & History'),
+      e('div',{className:'form-row'},
+        e('label',{className:'form-label'},'Notes — build spec, known quirks, service history'),
+        e('textarea',{className:'fi',rows:5,value:form.notes,placeholder:'e.g. Full Group 4 historic spec. BDG engine built by Brian Hart Engineering. Bilstein dampers. ZF limited-slip diff.',
+          onChange:function(ev){sf('notes')(ev.target.value);}})
+      )
+    );
+  }
+
+  return e('div',null,
+    e(SH,{title:'Fleet — '+st.cars.length+' car(s)',gap:true,right:e(Btn,{lbl:'Add Car',ico:'plus',red:true,onClick:startAdd})}),
+    e('div',{className:'g2 gap'},
+      st.cars.map(function(car) {
+        var isAct = car.id === props.carId;
+        return e('div',{key:car.id,className:'card',style:{borderColor:isAct?'var(--red)':'var(--border)',background:isAct?'rgba(211,47,47,.04)':'var(--bg2)'}},
+          e('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}},
+            e('div',null,
+              e('div',{style:{fontFamily:'var(--fh)',fontSize:24,letterSpacing:1}},car.make+' '+car.model),
+              e('div',{style:{fontSize:12,color:'var(--text3)'}},car.cls+' · Car #'+car.number+' · '+car.year)
+            ),
+            e('div',{style:{display:'flex',gap:6}},
+              isAct?e(Badge,{t:'ACTIVE',c:'green'}):e(Btn,{lbl:'Set Active',sm:true,onClick:function(){props.setCarId(car.id);}}),
+              e(Btn,{ico:'edit',sm:true,onClick:function(){startEdit(car);}})
+            )
+          ),
+          e('div',{className:'g3',style:{gap:8,marginBottom:12}},
+            e('div',{className:'card-sm'},e('div',{className:'stat-label'},'Engine Eq.km'),e('div',{style:{fontFamily:'var(--fh)',fontSize:18}},(car.engEq||0).toLocaleString())),
+            e('div',{className:'card-sm'},e('div',{className:'stat-label'},'Gearbox Eq.km'),e('div',{style:{fontFamily:'var(--fh)',fontSize:18}},(car.gbEq||0).toLocaleString())),
+            e('div',{className:'card-sm'},e('div',{className:'stat-label'},'Engine Hours'),e('div',{style:{fontFamily:'var(--fh)',fontSize:18}},(car.engHr||0).toLocaleString()))
+          ),
+          e('div',{style:{fontSize:12,color:'var(--text3)',lineHeight:1.9}},
+            car.engine&&e('span',null,e('span',{style:{color:'var(--text2)'}},'Engine: '),car.engine+(car.disp?' · '+car.disp:''), e('br')),
+            car.gbox&&e('span',null,e('span',{style:{color:'var(--text2)'}},'Gearbox: '),car.gbox, e('br')),
+            e('span',null,e('span',{style:{color:'var(--text2)'}},'Fuel: '),car.lL100+' L/100 liaison · '+car.ssL100+' L/100 SS · Tank: '+car.tank+'L', e('br')),
+            e('span',null,e('span',{style:{color:'var(--text2)'}},'Surface: '),car.grav+'% gravel · '+car.tarm+'% tarmac'+(car.snow>0?' · '+car.snow+'% snow':''), e('br')),
+            car.notes&&e('span',null,e('span',{style:{color:'var(--text2)'}},'Notes: '),car.notes.slice(0,120)+(car.notes.length>120?'…':''))
+          )
+        );
+      })
+    ),
+
+    // ── Wizard modal ──────────────────────────────────────────────
+    showWizard && e('div',{className:'overlay',onClick:function(ev){if(ev.target.className==='overlay'){setShowWizard(false);setEditId(null);}}},
+      e('div',{className:'modal modal-lg',onClick:function(ev){ev.stopPropagation();}},
+
+        // Header
+        e('div',{style:{marginBottom:20}},
+          e('div',{style:{fontFamily:'var(--fh)',fontSize:22,letterSpacing:1,marginBottom:12}},
+            editId?'Edit Car Profile':'Add New Car'
+          ),
+          // Step indicators
+          e('div',{style:{display:'flex',gap:0}},
+            stepLabels.map(function(lbl,i){
+              var idx=i+1, done=idx<step, current=idx===step;
+              return e('div',{key:idx,style:{display:'flex',alignItems:'center',flex:1}},
+                e('div',{style:{display:'flex',alignItems:'center',gap:6,flex:1}},
+                  e('div',{style:{
+                    width:28,height:28,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',
+                    fontSize:done?14:12,fontWeight:600,flexShrink:0,
+                    background:done?'var(--green)':current?'var(--red)':'var(--bg4)',
+                    color:done||current?'#fff':'var(--text3)',
+                    transition:'all .2s'
+                  }}, done?'✓':String(idx)),
+                  e('div',{style:{fontSize:11,color:current?'var(--text)':done?'var(--green)':'var(--text3)',fontWeight:current?600:400,whiteSpace:'nowrap'}},
+                    lbl
+                  )
+                ),
+                idx<TOTAL_STEPS && e('div',{style:{height:1,flex:1,background:done?'var(--green)':'var(--border)',margin:'0 6px',minWidth:12}})
+              );
+            })
+          )
+        ),
+
+        // Divider
+        e('div',{style:{height:1,background:'var(--border)',margin:'0 0 20px'}}),
+
+        // Step content
+        renderStep(),
+
+        // Footer nav
+        e('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:20,paddingTop:16,borderTop:'1px solid var(--border)'}},
+          e('div',{style:{fontSize:11,color:'var(--text3)'}}, 'Step '+step+' of '+TOTAL_STEPS),
+          e('div',{style:{display:'flex',gap:8}},
+            e(Btn,{lbl:'Cancel',onClick:function(){setShowWizard(false);setEditId(null);}}),
+            step>1 && e(Btn,{lbl:'← Back',onClick:function(){setStep(function(s){return s-1;});}}),
+            step<TOTAL_STEPS
+              ? e(Btn,{lbl:'Next →',red:true,onClick:function(){
+                  if(step===1&&(!form.make||!form.model)){toast('Enter make and model to continue','','err');return;}
+                  setStep(function(s){return s+1;});
+                }})
+              : e(Btn,{lbl:editId?'Save Changes':'Add Car',ico:'save',red:true,onClick:save})
+          )
+        )
+      )
+    )
+  );
+}
+
+function EventPage(props) {
+  var st = props.st;
+  var car = st.cars.find(function(c){return c.id===props.carId;})||st.cars[0];
+  var evs = st.events.filter(function(ev){return ev.carId===car.id;});
+  var [selId, setSelId] = useState((evs.find(function(e){return e.status==='active';})||evs[0]||{}).id||'');
+  var [showAdd, setShowAdd] = useState(false);
+  var [logId, setLogId] = useState(null);
+  var [tInput, setTInput] = useState('');
+  var [form, setForm] = useState({name:'',country:'',surface:'Gravel',start:'',end:'',mult:2.5,ssKm:0,liKm:0});
+  function sf(k){return function(v){setForm(function(f){var n=Object.assign({},f);n[k]=v;return n;});};}
+  var ev = evs.find(function(ev){return ev.id===selId;});
+  var stages = ev ? st.stages.filter(function(s){return s.evId===ev.id;}).sort(function(a,b){return a.ord-b.ord;}) : [];
+  var ssStages = stages.filter(function(s){return s.type==='ss';});
+
+  function addEvent() {
+    var eq = (parseFloat(form.ssKm)||0)*(parseFloat(form.mult)||2.5)+(parseFloat(form.liKm)||0);
+    var ev2 = Object.assign({},form,{id:uid(),carId:car.id,status:'upcoming',eqKm:Math.round(eq)});
+    setStore(function(s){return Object.assign({},s,{events:s.events.concat([ev2])});});
+    setSelId(ev2.id); setShowAdd(false); toast('Event added',form.name);
+  }
+  function logTime(s) {
+    var parts = tInput.split(':');
+    var mins = parseFloat(parts[0])||0, secs = parseFloat(parts[1])||0;
+    var ms = Math.round((mins*60+secs)*1000);
+    setStore(function(st){return Object.assign({},st,{stages:st.stages.map(function(sg){return sg.id===s.id?Object.assign({},sg,{ms:ms}):sg;})});});
+    setLogId(null); setTInput(''); toast('Stage time logged',s.name+' — '+tInput);
+  }
+  function cancelStage(id) {
+    setStore(function(st){return Object.assign({},st,{stages:st.stages.map(function(sg){return sg.id===id?Object.assign({},sg,{cancelled:true,km:0,eq:0}):sg;})});});
+    toast('Stage cancelled');
+  }
+
+  return e('div',null,
+    e(SH,{title:'Events',gap:true,
+      right:e('div',{style:{display:'flex',gap:8,alignItems:'center'}},
+        evs.length>1 && e('select',{className:'fi',style:{width:260,height:32,padding:'2px 8px'},value:selId,onChange:function(ev2){setSelId(ev2.target.value);}},
+          evs.map(function(ev2){return e('option',{key:ev2.id,value:ev2.id},ev2.name);})),
+        e(Btn,{lbl:'Add Event',ico:'plus',red:true,onClick:function(){setShowAdd(true);}})
+      )
+    }),
+    ev ? e('div',null,
+      e('div',{className:'g5 gap'},
+        e(Stat,{lbl:'SS Distance',val:ev.ssKm+' km',color:'var(--red)',fs:20}),
+        e(Stat,{lbl:'Liaison',val:ev.liKm+' km',color:'var(--blue)',fs:20}),
+        e(Stat,{lbl:'Stages',val:ssStages.length+' SS',color:'var(--text)',fs:20}),
+        e(Stat,{lbl:'Completed',val:ssStages.filter(function(s){return s.ms;}).length+'/'+ssStages.length,color:'var(--green)',fs:20}),
+        e(Stat,{lbl:'Est. Eq.km',val:ev.eqKm+' km',color:'var(--amber)',fs:20})
+      ),
+      e('div',{style:{display:'flex',gap:8,marginBottom:14,flexWrap:'wrap'}},
+        e(Badge,{t:ev.country,c:'gray'}), e(Badge,{t:ev.surface,c:'gray'}),
+        e(Badge,{t:ev.start+' – '+ev.end,c:'gray'}),
+        e(Badge,{t:ev.status.toUpperCase(),c:ev.status==='active'?'green':ev.status==='completed'?'blue':'gray'}),
+        e(Badge,{t:'Multiplier ×'+ev.mult,c:'gray'})
+      ),
+      e('div',{className:'card'},
+        e(SH,{title:'Itinerary — '+ev.name,
+          right:e('div',{style:{fontSize:11,color:'var(--text3)'}},
+            e('span',{style:{color:'var(--red)'}},'■ SS'),'  ',
+            e('span',{style:{color:'var(--amber)'}},'■ Service'),'  ',
+            e('span',{style:{color:'var(--text3)'}},'■ Liaison')
+          )
+        }),
+        stages.map(function(s) {
+          return e('div',{key:s.id,className:'stage-row stage-'+s.type,style:s.cancelled?{opacity:.4}:{}},
+            e('div',{className:'stc'},s.tc),
+            e('div',{style:{flex:1}},
+              e('div',{className:'sname',style:s.cancelled?{textDecoration:'line-through'}:{}},s.name),
+              s.note && e('div',{style:{fontSize:10,color:'var(--amber)',marginTop:2}},s.note)
+            ),
+            s.type==='ss' && e('div',{className:'sdist'},
+              e('span',{style:{color:'var(--red)'}},s.km+' km'),
+              e('small',null,'Eq: '+s.eq+' km')
+            ),
+            s.type==='liaison' && e('div',{className:'sdist'},e('span',{style:{color:'var(--blue)'}},s.km+' km'),e('small',null,'liaison')),
+            s.type==='service' && e('div',{style:{fontSize:11,color:'var(--amber)'}},'SERVICE'),
+            s.type==='ss' && !s.cancelled && e('div',{style:{minWidth:100,textAlign:'right'}},
+              s.ms ? e('span',{style:{fontFamily:'var(--fm)',fontSize:12,color:'var(--green)'}},fmtTime(s.ms))
+                   : e(Btn,{lbl:'Log time',sm:true,onClick:function(){setLogId(s.id);setTInput('');}})
+            ),
+            s.type==='ss' && !s.cancelled && e('button',{
+              style:{background:'none',border:'none',color:'var(--text3)',cursor:'pointer',fontSize:16,padding:'0 4px'},
+              title:'Cancel stage',onClick:function(){cancelStage(s.id);}
+            },'×')
+          );
+        })
+      )
+    ) : e('div',{className:'empty'},e('div',{className:'empty-ico'},'🏁'),e('div',{className:'empty-title'},'No events yet'),e(Btn,{lbl:'Add Event',red:true,onClick:function(){setShowAdd(true);}})),
+
+    logId && e(Overlay,{title:'Log Stage Time',onClose:function(){setLogId(null);},
+      onSave:function(){var s=stages.find(function(sg){return sg.id===logId;});if(s)logTime(s);},saveLbl:'Log Time'},
+      e('div',{style:{marginBottom:12,color:'var(--text2)'},},stages.find(function(s){return s.id===logId;})?stages.find(function(s){return s.id===logId;}).name:''),
+      e(Input,{label:'Stage time (mm:ss or mm:ss.t)',value:tInput,onChange:setTInput,ph:'e.g. 18:42',onEnter:function(){var s=stages.find(function(sg){return sg.id===logId;});if(s)logTime(s);}})
+    ),
+
+    showAdd && e(Overlay,{title:'Add Rally Event',lg:true,onClose:function(){setShowAdd(false);},onSave:addEvent,saveLbl:'Save Event'},
+      e('div',{className:'fg2'},
+        e(Input,{label:'Event name',value:form.name,onChange:sf('name')}),
+        e(Input,{label:'Country',value:form.country,onChange:sf('country')}),
+        e(Input,{label:'Start date',type:'date',value:form.start,onChange:sf('start')}),
+        e(Input,{label:'End date',type:'date',value:form.end,onChange:sf('end')}),
+        e(Input,{label:'Surface type',value:form.surface,onChange:sf('surface')}),
+        e(Input,{label:'SS multiplier',type:'number',value:String(form.mult),onChange:function(v){sf('mult')(parseFloat(v)||2.5);}})
+      ),
+      e('div',{className:'fg2'},
+        e(Input,{label:'Total SS km',type:'number',value:String(form.ssKm),onChange:function(v){sf('ssKm')(parseFloat(v)||0);}}),
+        e(Input,{label:'Total liaison km',type:'number',value:String(form.liKm),onChange:function(v){sf('liKm')(parseFloat(v)||0);}})
+      ),
+      e('div',{style:{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:4,padding:'10px 12px',fontSize:13,color:'var(--text2)',marginTop:4}},
+        'Estimated Eq.km: ', e('strong',{style:{color:'var(--amber)'}},Math.round((parseFloat(form.ssKm)||0)*(parseFloat(form.mult)||2.5)+(parseFloat(form.liKm)||0)))
+      )
+    )
+  );
+}
+
+function PartsPage(props) {
+  var st = props.st;
+  var car = st.cars.find(function(c){return c.id===props.carId;})||st.cars[0];
+  var parts = st.parts.filter(function(p){return p.carId===car.id;});
+  var failures = st.failures.filter(function(f){return f.carId===car.id;});
+  var [sys, setSys] = useState('All');
+  var [showAdd, setShowAdd] = useState(false);
+  var [form, setForm] = useState({name:'',sys:'Suspension',pn:'',sup:'',int:1000,used:0});
+  function sf(k){return function(v){setForm(function(f){var n=Object.assign({},f);n[k]=v;return n;});};}
+  var sysList = ['All'].concat(Array.from(new Set(parts.map(function(p){return p.sys;}))));
+  var filtered = sys==='All'?parts:parts.filter(function(p){return p.sys===sys;});
+
+  function getSuggested(name) {
+    var wf = failures.filter(function(f){return f.mode==='wear'&&f.int&&f.part.toLowerCase().indexOf(name.split(' ')[0].toLowerCase())>=0;});
+    if(!wf.length) return null;
+    return Math.round(Math.min.apply(null,wf.map(function(f){return f.int;}))*0.8);
+  }
+  function addPart() {
+    setStore(function(s){return Object.assign({},s,{parts:s.parts.concat([Object.assign({},form,{id:uid(),carId:car.id})])});});
+    setShowAdd(false); toast('Part added',form.name);
+  }
+  function replacePart(id) {
+    setStore(function(s){return Object.assign({},s,{parts:s.parts.map(function(p){return p.id===id?Object.assign({},p,{used:0}):p;})});});
+    toast('Part replaced','Wear counter reset');
+  }
+
+  return e('div',null,
+    e('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}},
+      e('div',{className:'tabs',style:{margin:0}}, sysList.map(function(s){ return e('div',{key:s,className:'tab'+(sys===s?' active':''),onClick:function(){setSys(s);}},s); })),
+      e(Btn,{lbl:'Add Part',ico:'plus',red:true,onClick:function(){setShowAdd(true);}})
+    ),
+    e('div',{className:'card'},
+      e('div',{className:'tbl-wrap'},
+        e('table',null,
+          e('thead',null,e('tr',null,e('th',null,'Part'),e('th',null,'Part No.'),e('th',null,'Supplier'),e('th',null,'Used'),e('th',null,'Interval'),e('th',null,'Remaining'),e('th',null,'Life'),e('th',null,'Status'),e('th',null,''))),
+          e('tbody',null, filtered.map(function(p) {
+            var l = lifeOf(p.used,p.int);
+            var rem = p.int-p.used;
+            var sug = getSuggested(p.name);
+            return e('tr',{key:p.id},
+              e('td',null,e('div',{className:'tb'},p.name),e('div',{style:{fontSize:10,color:'var(--text3)'}},p.sys)),
+              e('td',{className:'tm',style:{fontSize:11}},p.pn||'—'),
+              e('td',{style:{fontSize:12}},p.sup||'—'),
+              e('td',{className:'tm'},p.used),
+              e('td',null,
+                e('span',{className:'tm'},p.int),
+                sug&&sug!==p.int&&e('div',{style:{fontSize:10,color:'var(--teal)',marginTop:2}},'Suggested: '+sug)
+              ),
+              e('td',{className:'tm',style:{color:rem<100?'var(--red)':rem<300?'var(--amber)':'var(--text2)'}},rem),
+              e('td',{style:{minWidth:110}},e(LifeCell,{used:p.used,interval:p.int})),
+              e('td',null,e(Badge,{t:l.lbl,c:l.s==='crit'?'red':l.s==='warn'?'amber':'green'})),
+              e('td',null,
+                e('div',{style:{display:'flex',gap:4}},
+                  e(Btn,{lbl:'Replace',sm:true,onClick:function(){replacePart(p.id);}}),
+                  e(Btn,{lbl:'Fail',sm:true,cls:'',style:{color:'var(--red)'},onClick:function(){props.setModal({type:'failure',data:{part:p.name,carId:car.id}});}})
+                )
+              )
+            );
+          }))
+        )
+      )
+    ),
+    showAdd && e(Overlay,{title:'Add Part',onClose:function(){setShowAdd(false);},onSave:addPart},
+      e('div',{className:'fg2'},
+        e(Input,{label:'Part name',value:form.name,onChange:sf('name')}),
+        e(Sel,{label:'System',value:form.sys,onChange:sf('sys'),opts:['Suspension','Drivetrain','Brakes','Engine','Gearbox','Cooling','Fuel','Electrical','Tyres','Body/Safety','Custom']}),
+        e(Input,{label:'Part number',value:form.pn,onChange:sf('pn')}),
+        e(Input,{label:'Supplier',value:form.sup,onChange:sf('sup')}),
+        e(Input,{label:'Interval (Eq.km)',type:'number',value:String(form.int),onChange:function(v){sf('int')(parseInt(v)||1000);}}),
+        e(Input,{label:'Current Eq.km used',type:'number',value:String(form.used),onChange:function(v){sf('used')(parseInt(v)||0);}})
+      )
+    )
+  );
+}
+
+function FailuresPage(props) {
+  var st = props.st;
+  var car = st.cars.find(function(c){return c.id===props.carId;})||st.cars[0];
+  var fails = st.failures.filter(function(f){return f.carId===car.id;});
+  var parts = st.parts.filter(function(p){return p.carId===car.id;});
+  var [showAdd, setShowAdd] = useState(false);
+  var [form, setForm] = useState({part:'',mode:'wear',stage:'',eq:car.totalEq,notes:''});
+  function sf(k){return function(v){setForm(function(f){var n=Object.assign({},f);n[k]=v;return n;});};}
+  function add() {
+    setStore(function(s){return Object.assign({},s,{failures:s.failures.concat([Object.assign({},form,{id:uid(),carId:car.id,int:form.mode==='wear'?parseFloat(form.eq):null,date:new Date().toISOString().slice(0,10)})])});});
+    setShowAdd(false); toast('Failure logged',form.part);
+  }
+  // Interval learning
+  var wearMap = {};
+  fails.filter(function(f){return f.mode==='wear'&&f.int;}).forEach(function(f){
+    if(!wearMap[f.part]) wearMap[f.part]=[];
+    wearMap[f.part].push(f.int);
+  });
+  var modeBC = {wear:'amber',impact:'red',preventive:'blue'};
+
+  return e('div',null,
+    e(SH,{title:fails.length+' failure records',gap:true,right:e(Btn,{lbl:'Log Failure',ico:'plus',red:true,onClick:function(){setShowAdd(true);}})}),
+    e('div',{className:'card gap'},
+      e('div',{className:'tbl-wrap'},
+        e('table',null,
+          e('thead',null,e('tr',null,e('th',null,'Date'),e('th',null,'Part'),e('th',null,'Mode'),e('th',null,'Stage'),e('th',null,'Eq.km'),e('th',null,'Interval'),e('th',null,'Notes'))),
+          e('tbody',null, fails.map(function(f){
+            return e('tr',{key:f.id},
+              e('td',{className:'tm',style:{fontSize:11}},f.date),
+              e('td',{className:'tb'},f.part),
+              e('td',null,e(Badge,{t:f.mode.toUpperCase(),c:modeBC[f.mode]||'gray'})),
+              e('td',{style:{fontSize:12}},f.stage||'—'),
+              e('td',{className:'tm'},f.eq?f.eq+' Eq.km':'—'),
+              e('td',{className:'tm',style:{color:f.mode==='wear'?'var(--amber)':'var(--text3)'}},f.int?f.int+' Eq.km':f.mode==='impact'?'N/A (impact)':'—'),
+              e('td',{style:{fontSize:11,maxWidth:200,color:'var(--text2)'}},f.notes||'—')
+            );
+          }))
+        )
+      )
+    ),
+    Object.keys(wearMap).length>0 && e('div',{className:'card'},
+      e(SH,{title:'Interval Learning — Wear Failures',right:e(Badge,{t:'AI-derived safe intervals',c:'teal'})}),
+      e('div',{className:'tbl-wrap'},
+        e('table',null,
+          e('thead',null,e('tr',null,e('th',null,'Part'),e('th',null,'Records'),e('th',null,'Shortest'),e('th',null,'Average'),e('th',null,'Safe Interval (×0.8)'))),
+          e('tbody',null,Object.entries(wearMap).map(function(entry){
+            var part=entry[0], ints=entry[1];
+            var mn=Math.min.apply(null,ints), av=Math.round(ints.reduce(function(a,b){return a+b;},0)/ints.length), sf2=Math.round(mn*0.8);
+            return e('tr',{key:part},
+              e('td',{className:'tb'},part),
+              e('td',{className:'tm'},ints.length),
+              e('td',{className:'tm'},mn+' Eq.km'),
+              e('td',{className:'tm'},av+' Eq.km'),
+              e('td',{className:'tm',style:{color:'var(--green)',fontWeight:600}},sf2+' Eq.km')
+            );
+          }))
+        )
+      )
+    ),
+    showAdd && e(Overlay,{title:'Log Failure / Removal',onClose:function(){setShowAdd(false);},onSave:add,saveLbl:'Log Failure'},
+      e(Input,{label:'Part name',value:form.part,onChange:sf('part'),list:'part-list-f'}),
+      e('datalist',{id:'part-list-f'},parts.map(function(p){return e('option',{key:p.id,value:p.name});})),
+      e('div',{className:'form-row'},
+        e('label',{className:'form-label'},'Failure mode'),
+        e('div',{className:'rg'},
+          ['wear','impact','preventive'].map(function(m){
+            return e('div',{key:m,className:'rp'+(form.mode===m?' rp-'+m:''),onClick:function(){sf('mode')(m);}},
+              m==='wear'?'Wear / Fatigue':m==='impact'?'Impact / Damage':'Preventive'
+            );
+          })
+        )
+      ),
+      e('div',{className:'fg2'},
+        e(Input,{label:'Stage / location',value:form.stage,onChange:sf('stage')}),
+        e(Input,{label:'Eq.km at failure',type:'number',value:String(form.eq),onChange:function(v){sf('eq')(parseFloat(v)||0);}})
+      ),
+      e(Textarea,{label:'Notes',value:form.notes,onChange:sf('notes')}),
+      form.mode==='impact' && e('div',{style:{background:'rgba(211,47,47,.07)',border:'1px solid rgba(211,47,47,.25)',borderRadius:4,padding:'8px 12px',fontSize:12,color:'var(--red)',marginTop:4}},
+        'Impact failures are excluded from interval learning calculations.'
+      )
+    )
+  );
+}
+
+function ConsumablesPage(props) {
+  var st = props.st;
+  var car = st.cars.find(function(c){return c.id===props.carId;})||st.cars[0];
+  var cons = st.consumables.filter(function(c){return c.carId===car.id;});
+  var [showAdd, setShowAdd] = useState(false);
+  var [editId, setEditId] = useState(null);
+  var [form, setForm] = useState({name:'',cat:'Engine Oil',pn:'',sup:'',spec:'',grade:'',intEq:2000,lastEq:0,stockL:0,minL:0});
+  function sf(k){return function(v){setForm(function(f){var n=Object.assign({},f);n[k]=v;return n;});};}
+  function save() {
+    if(editId){
+      setStore(function(s){return Object.assign({},s,{consumables:s.consumables.map(function(c){return c.id===editId?Object.assign({},c,form):c;})});});
+      toast('Updated',form.name);
+    } else {
+      setStore(function(s){return Object.assign({},s,{consumables:s.consumables.concat([Object.assign({},form,{id:uid(),carId:car.id})])});});
+      toast('Consumable added',form.name);
+    }
+    setShowAdd(false); setEditId(null);
+  }
+  function markServiced(c) {
+    setStore(function(s){return Object.assign({},s,{consumables:s.consumables.map(function(k){return k.id===c.id?Object.assign({},k,{lastEq:car.totalEq}):k;})});});
+    toast('Service recorded',c.name);
+  }
+
+  var catOpts = ['Engine Oil','Gearbox Oil','Diff Oil','Brake Fluid','Clutch Fluid','Coolant','Power Steering','Air Filter','Grease','Other'];
+
+  return e('div',null,
+    e(SH,{title:'Consumables & Oils',gap:true,right:e(Btn,{lbl:'Add',ico:'plus',red:true,onClick:function(){setForm({name:'',cat:'Engine Oil',pn:'',sup:'',spec:'',grade:'',intEq:2000,lastEq:0,stockL:0,minL:0});setShowAdd(true);setEditId(null);}})}),
+    e('div',{className:'card'},
+      e('div',{className:'tbl-wrap'},
+        e('table',null,
+          e('thead',null,e('tr',null,e('th',null,'Consumable'),e('th',null,'Part No.'),e('th',null,'Supplier'),e('th',null,'Spec'),e('th',null,'Interval'),e('th',null,'Used'),e('th',null,'Due in'),e('th',null,'Stock'),e('th',null,'Status'),e('th',null,''))),
+          e('tbody',null, cons.map(function(c){
+            var used = c.intEq?(car.totalEq-c.lastEq):0;
+            var dueIn = c.intEq?Math.max(0,c.intEq-used):null;
+            var pct = c.intEq?Math.min(100,Math.round(used/c.intEq*100)):0;
+            var sc = dueIn!==null?(dueIn<100?'crit':dueIn<300?'warn':'ok'):'ok';
+            var stockLow = c.stockL < c.minL;
+            return e('tr',{key:c.id},
+              e('td',null,e('div',{className:'tb'},c.name),e('div',{style:{fontSize:10,color:'var(--text3)'}},c.cat)),
+              e('td',{className:'tm',style:{fontSize:11}},c.pn||'—'),
+              e('td',{style:{fontSize:12}},c.sup||'—'),
+              e('td',null,c.spec?e('div',null,e('div',{style:{fontSize:11}},c.spec),e('div',{style:{fontSize:10,color:'var(--text3)'}},c.grade)):'—'),
+              e('td',{className:'tm'},c.perEv?'Per event':c.intEq?c.intEq+' Eq.km':'—'),
+              e('td',{className:'tm'},c.perEv?'—':used+' Eq.km'),
+              e('td',{className:'tm',style:{color:sc==='crit'?'var(--red)':sc==='warn'?'var(--amber)':'var(--text2)'}},dueIn!==null?dueIn+' Eq.km':'—'),
+              e('td',null,c.stockL,'L ',e('span',{style:{color:'var(--text3)',fontSize:10}},'/ '+c.minL+'L'),stockLow&&e(Badge,{t:'LOW',c:'red',style:{fontSize:9,marginLeft:4}})),
+              e('td',null,e(Badge,{t:sc==='crit'?'OVERDUE':sc==='warn'?'DUE SOON':'OK',c:sc==='crit'?'red':sc==='warn'?'amber':'green'})),
+              e('td',null,e('div',{style:{display:'flex',gap:4}},
+                e(Btn,{lbl:'✓ Service',sm:true,onClick:function(){markServiced(c);}}),
+                e(Btn,{ico:'edit',sm:true,onClick:function(){setForm(Object.assign({},c));setEditId(c.id);setShowAdd(false);}})
+              ))
+            );
+          }))
+        )
+      )
+    ),
+    (showAdd||editId) && e(Overlay,{title:editId?'Edit Consumable':'Add Consumable',lg:true,onClose:function(){setShowAdd(false);setEditId(null);},onSave:save},
+      e('div',{className:'fg2'},
+        e(Input,{label:'Name',value:form.name,onChange:sf('name')}),
+        e(Sel,{label:'Category',value:form.cat,onChange:sf('cat'),opts:catOpts}),
+        e(Input,{label:'Part number',value:form.pn,onChange:sf('pn')}),
+        e(Input,{label:'Supplier',value:form.sup,onChange:sf('sup')}),
+        e(Input,{label:'Product spec (e.g. Castrol Edge 5W-40)',value:form.spec,onChange:sf('spec')}),
+        e(Input,{label:'Grade / standard',value:form.grade,onChange:sf('grade')}),
+        e(Input,{label:'Interval (Eq.km)',type:'number',value:String(form.intEq||''),onChange:function(v){sf('intEq')(parseInt(v)||null);}}),
+        e(Input,{label:'Last serviced (Eq.km)',type:'number',value:String(form.lastEq||0),onChange:function(v){sf('lastEq')(parseInt(v)||0);}}),
+        e(Input,{label:'Stock (litres)',type:'number',value:String(form.stockL||0),onChange:function(v){sf('stockL')(parseFloat(v)||0);}}),
+        e(Input,{label:'Min. stock (litres)',type:'number',value:String(form.minL||0),onChange:function(v){sf('minL')(parseFloat(v)||0);}})
+      )
+    )
+  );
+}
+
+function SafetyPage(props) {
+  var st = props.st;
+  var car = st.cars.find(function(c){return c.id===props.carId;})||st.cars[0];
+  var items = st.safety.filter(function(s){return s.carId===car.id;}).slice().sort(function(a,b){return new Date(a.exp)-new Date(b.exp);});
+  var [showAdd, setShowAdd] = useState(false);
+  var [form, setForm] = useState({name:'',cat:'Harness',serial:'',homo:'',mfg:'',exp:'',notes:''});
+  function sf(k){return function(v){setForm(function(f){var n=Object.assign({},f);n[k]=v;return n;});};}
+  function add() {
+    setStore(function(s){return Object.assign({},s,{safety:s.safety.concat([Object.assign({},form,{id:uid(),carId:car.id})])});});
+    setShowAdd(false); toast('Safety item added',form.name);
+  }
+  function remove(id) {
+    setStore(function(s){return Object.assign({},s,{safety:s.safety.filter(function(x){return x.id!==id;})});});
+    toast('Removed');
+  }
+  var now = new Date();
+  var cats = ['Harness','Helmet','Suit','Gloves','Boots','HANS','Cage','Fire System','Extinguisher','Fuel Cell','Licence','Vehicle Cert','Other'];
+
+  return e('div',null,
+    e(SH,{title:'Safety Items & Homologation Expiry',gap:true,right:e(Btn,{lbl:'Add Item',ico:'plus',red:true,onClick:function(){setShowAdd(true);}})}),
+    e('div',{className:'g4 gap'},
+      [['Expired',items.filter(function(s){return new Date(s.exp)<now;}).length,'var(--red)'],
+       ['Due < 30 days',items.filter(function(s){var d=(new Date(s.exp)-now)/86400000;return d>=0&&d<30;}).length,'var(--amber)'],
+       ['Due 30-90 days',items.filter(function(s){var d=(new Date(s.exp)-now)/86400000;return d>=30&&d<90;}).length,'var(--amber)'],
+       ['OK',items.filter(function(s){return (new Date(s.exp)-now)/86400000>=90;}).length,'var(--green)']
+      ].map(function(r){ return e(Stat,{key:r[0],lbl:r[0],val:r[1],color:r[2],fs:24}); })
+    ),
+    e('div',{className:'card'},
+      e('div',{className:'tbl-wrap'},
+        e('table',null,
+          e('thead',null,e('tr',null,e('th',null,'Item'),e('th',null,'Category'),e('th',null,'Serial'),e('th',null,'Homologation No.'),e('th',null,'Mfg Date'),e('th',null,'Expiry'),e('th',null,'Status'),e('th',null,''))),
+          e('tbody',null, items.map(function(s){
+            var es = expiry(s.exp);
+            return e('tr',{key:s.id},
+              e('td',{className:'tb'},s.name),
+              e('td',null,e(Badge,{t:s.cat,c:'gray'})),
+              e('td',{className:'tm',style:{fontSize:11}},s.serial||'—'),
+              e('td',{style:{fontSize:11,color:'var(--text2)'}},s.homo||'—'),
+              e('td',{className:'tm',style:{fontSize:11}},s.mfg||'—'),
+              e('td',{className:'tm',style:{fontSize:11}},s.exp),
+              e('td',null,e('span',{className:es.cls,style:{fontSize:11,fontWeight:600}},es.lbl)),
+              e('td',null,e(Btn,{lbl:'Remove',sm:true,style:{color:'var(--red)'},onClick:function(){remove(s.id);}}))
+            );
+          }))
+        )
+      )
+    ),
+    showAdd && e(Overlay,{title:'Add Safety Item',onClose:function(){setShowAdd(false);},onSave:add},
+      e('div',{className:'fg2'},
+        e(Input,{label:'Item name',value:form.name,onChange:sf('name')}),
+        e(Sel,{label:'Category',value:form.cat,onChange:sf('cat'),opts:cats}),
+        e(Input,{label:'Serial number',value:form.serial,onChange:sf('serial')}),
+        e(Input,{label:'FIA homologation no.',value:form.homo,onChange:sf('homo')}),
+        e(Input,{label:'Manufacture date',type:'date',value:form.mfg,onChange:sf('mfg')}),
+        e(Input,{label:'Expiry date',type:'date',value:form.exp,onChange:sf('exp')})
+      ),
+      e(Textarea,{label:'Notes',value:form.notes,onChange:sf('notes')})
+    )
+  );
+}
+
+function InventoryPage(props) {
+  var st = props.st;
+  var inv = st.inventory;
+  var [showAdd, setShowAdd] = useState(false);
+  var [filter, setFilter] = useState('all');
+  var [form, setForm] = useState({name:'',pn:'',sup:'',rCar:0,mCar:0,van:0,pool:0,min:1});
+  function sf(k){return function(v){setForm(function(f){var n=Object.assign({},f);n[k]=v;return n;});};}
+  function add() {
+    setStore(function(s){return Object.assign({},s,{inventory:s.inventory.concat([Object.assign({},form,{id:uid(),tId:'t1'})])});});
+    setShowAdd(false); toast('Inventory item added',form.name);
+  }
+  function adj(id, loc, delta) {
+    setStore(function(s){return Object.assign({},s,{inventory:s.inventory.map(function(i){
+      if(i.id!==id) return i;
+      var n=Object.assign({},i); n[loc]=Math.max(0,(n[loc]||0)+delta); return n;
+    })});});
+  }
+  var shown = filter==='low'?inv.filter(function(i){return (i.rCar+i.mCar+i.van+i.pool)<i.min;}):inv;
+  var locs = [{k:'rCar',l:'Rally Car'},{k:'mCar',l:'Mgmt Car'},{k:'van',l:'Service Van'},{k:'pool',l:'Pool'}];
+
+  return e('div',null,
+    e('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}},
+      e('div',{style:{display:'flex',gap:8,alignItems:'center'}},
+        e('span',{className:'sh-title'},'Inventory'),
+        e('div',{className:'tabs',style:{margin:0}},
+          e('div',{className:'tab'+(filter==='all'?' active':''),onClick:function(){setFilter('all');}}, 'All'),
+          e('div',{className:'tab'+(filter==='low'?' active':''),onClick:function(){setFilter('low');}}, 'Low Stock')
+        )
+      ),
+      e(Btn,{lbl:'Add Item',ico:'plus',red:true,onClick:function(){setShowAdd(true);}})
+    ),
+    e('div',{className:'card'},
+      e('div',{className:'tbl-wrap'},
+        e('table',null,
+          e('thead',null,e('tr',null,
+            e('th',null,'Part'),e('th',null,'Part No.'),e('th',null,'Supplier'),
+            locs.map(function(l){return e('th',{key:l.k,style:{textAlign:'center'}},l.l);}),
+            e('th',{style:{textAlign:'center'}},'Total'),e('th',{style:{textAlign:'center'}},'Min'),e('th',null,'Status')
+          )),
+          e('tbody',null, shown.map(function(i){
+            var tot=i.rCar+i.mCar+i.van+i.pool, low=tot<i.min;
+            return e('tr',{key:i.id},
+              e('td',{className:'tb'},i.name),
+              e('td',{className:'tm',style:{fontSize:11}},i.pn||'—'),
+              e('td',{style:{fontSize:12}},i.sup||'—'),
+              locs.map(function(l){
+                return e('td',{key:l.k,style:{textAlign:'center'}},
+                  e('div',{style:{display:'flex',alignItems:'center',justifyContent:'center',gap:4}},
+                    e('button',{style:{background:'none',border:'none',color:'var(--text3)',cursor:'pointer',fontSize:16,lineHeight:1,padding:'0 2px'},onClick:function(){adj(i.id,l.k,-1);}}, '−'),
+                    e('span',{className:'tm',style:{minWidth:22,textAlign:'center'}},i[l.k]||0),
+                    e('button',{style:{background:'none',border:'none',color:'var(--text3)',cursor:'pointer',fontSize:16,lineHeight:1,padding:'0 2px'},onClick:function(){adj(i.id,l.k,1);}}, '+')
+                  )
+                );
+              }),
+              e('td',{className:'tm tb',style:{textAlign:'center',color:low?'var(--red)':'var(--text)'}},tot),
+              e('td',{className:'tm',style:{textAlign:'center',color:'var(--text3)'}},i.min),
+              e('td',null,e(Badge,{t:low?'ORDER':'OK',c:low?'red':'green'}))
+            );
+          }))
+        )
+      )
+    ),
+    showAdd && e(Overlay,{title:'Add Inventory Item',onClose:function(){setShowAdd(false);},onSave:add},
+      e(Input,{label:'Part name',value:form.name,onChange:sf('name')}),
+      e('div',{className:'fg2'},
+        e(Input,{label:'Part number',value:form.pn,onChange:sf('pn')}),
+        e(Input,{label:'Supplier',value:form.sup,onChange:sf('sup')}),
+        e(Input,{label:'Rally Car qty',type:'number',value:String(form.rCar),onChange:function(v){sf('rCar')(parseInt(v)||0);}}),
+        e(Input,{label:'Mgmt Car qty',type:'number',value:String(form.mCar),onChange:function(v){sf('mCar')(parseInt(v)||0);}}),
+        e(Input,{label:'Service Van qty',type:'number',value:String(form.van),onChange:function(v){sf('van')(parseInt(v)||0);}}),
+        e(Input,{label:'Shared Pool qty',type:'number',value:String(form.pool),onChange:function(v){sf('pool')(parseInt(v)||0);}}),
+        e(Input,{label:'Min. total stock',type:'number',value:String(form.min),onChange:function(v){sf('min')(parseInt(v)||1);}})
+      )
+    )
+  );
+}
+
+function FuelPage(props) {
+  var st = props.st;
+  var car = st.cars.find(function(c){return c.id===props.carId;})||st.cars[0];
+  var evs = st.events.filter(function(ev){return ev.carId===car.id;});
+  var activeEv = evs.find(function(ev){return ev.status==='active';})||evs[0];
+  if(!activeEv) return e('div',{className:'empty'},e('div',{className:'empty-ico'},'⛽'),e('div',{className:'empty-title'},'No active event'));
+  var stages = st.stages.filter(function(s){return s.evId===activeEv.id&&!s.cancelled&&s.km>0;}).sort(function(a,b){return a.ord-b.ord;});
+  var ssR = car.ssL100||50, liR = car.lL100||22, tank = car.tank||80;
+  var run = 0;
+  var sects = stages.map(function(s){
+    var L = s.type==='ss'?s.km*ssR/100:s.km*liR/100;
+    run += L;
+    return Object.assign({},s,{L:Math.round(L*10)/10, run:Math.round(run*10)/10});
+  });
+  var total = Math.round(run*10)/10;
+  var ssTotal = Math.round(sects.filter(function(s){return s.type==='ss';}).reduce(function(a,s){return a+s.L;},0)*10)/10;
+  var liTotal = Math.round(sects.filter(function(s){return s.type!=='ss';}).reduce(function(a,s){return a+s.L;},0)*10)/10;
+  var maxL = Math.max.apply(null,sects.map(function(s){return s.L;}));
+
+  return e('div',null,
+    e('div',{className:'g5 gap'},
+      e(Stat,{lbl:'SS Rate',val:ssR+' L/100',color:'var(--red)',fs:20}),
+      e(Stat,{lbl:'Liaison Rate',val:liR+' L/100',color:'var(--blue)',fs:20}),
+      e(Stat,{lbl:'Total Fuel',val:total+'L',color:'var(--amber)',fs:20,sub:'SS: '+ssTotal+'L  Liaison: '+liTotal+'L'}),
+      e(Stat,{lbl:'Tank Size',val:tank+'L',color:'var(--text)',fs:20}),
+      e(Stat,{lbl:'Refuel Stops',val:Math.max(0,Math.ceil(total/tank)-1),color:'var(--teal)',fs:20})
+    ),
+    e('div',{className:'card gap'},
+      e(SH,{title:'Fuel per section — '+activeEv.name,
+        right:e('div',{style:{fontSize:11,color:'var(--text3)'}},car.ssL100+' L/100 SS · '+car.lL100+' L/100 liaison')
+      }),
+      sects.map(function(s){
+        var w = Math.round((s.L/maxL)*100);
+        var over = s.run > tank;
+        return e('div',{key:s.id,className:'fbar-row'},
+          e('div',{className:'fbar-label'},s.tc+' '+s.name.slice(0,20)),
+          e('div',{className:'fbar-bg'},
+            e('div',{className:'fbar-fill '+(s.type==='ss'?'fss':'ftc'),style:{width:w+'%'}},s.L>3?s.L+'L':'')
+          ),
+          e('div',{className:'fval'},s.L+'L'),
+          e('div',{style:{fontSize:10,fontFamily:'var(--fm)',color:over?'var(--red)':'var(--text3)',minWidth:65}},s.run+'L'),
+          over && e(Badge,{t:'OVER TANK',c:'red',style:{fontSize:9}})
+        );
+      })
+    ),
+    e('div',{className:'card'},
+      e(SH,{title:'Refuel planning'}),
+      e('div',{style:{fontSize:12,color:'var(--text2)',marginBottom:12}},'Tank: '+tank+'L · Refuel stops needed: ',e('strong',{style:{color:'var(--amber)'}},Math.max(0,Math.ceil(total/tank)-1))),
+      total <= tank ? e('div',{style:{color:'var(--green)',fontSize:13}},'✓ Full event fits within tank — no refuel required')
+        : e(Alert,{type:'amber',title:'Refuel required during event',sub:'Total fuel needed: '+total+'L exceeds tank capacity of '+tank+'L. Plan refuel stops at service parks.'})
+    )
+  );
+}
+
+function EquipmentPage(props) {
+  var st = props.st;
+  var equip = st.equipment||[];
+  var [showAdd, setShowAdd] = useState(false);
+  var [form, setForm] = useState({name:'',cat:'',pn:'',sup:'',serial:'',loc:'Service Van',insp:'',cert:'',notes:''});
+  function sf(k){return function(v){setForm(function(f){var n=Object.assign({},f);n[k]=v;return n;});};}
+  function add() {
+    setStore(function(s){return Object.assign({},s,{equipment:(s.equipment||[]).concat([Object.assign({},form,{id:uid(),tId:'t1'})])});});
+    setShowAdd(false); toast('Equipment added',form.name);
+  }
+  function remove(id) {
+    setStore(function(s){return Object.assign({},s,{equipment:(s.equipment||[]).filter(function(x){return x.id!==id;})});});
+    toast('Removed');
+  }
+  var sorted = equip.slice().sort(function(a,b){
+    if(!a.insp) return 1; if(!b.insp) return -1;
+    return new Date(a.insp)-new Date(b.insp);
+  });
+  var locs = ['Service Van','Rally Car','Management Car','Workshop'];
+
+  return e('div',null,
+    e(SH,{title:'Service Equipment & Workshop Tools',gap:true,right:e(Btn,{lbl:'Add Equipment',ico:'plus',red:true,onClick:function(){setShowAdd(true);}})}),
+    e('div',{className:'card'},
+      e('div',{className:'tbl-wrap'},
+        e('table',null,
+          e('thead',null,e('tr',null,e('th',null,'Equipment'),e('th',null,'Cat.'),e('th',null,'Part No.'),e('th',null,'Supplier'),e('th',null,'Serial'),e('th',null,'Location'),e('th',null,'Next Inspection'),e('th',null,'Cal. Cert'),e('th',null,''))),
+          e('tbody',null, sorted.map(function(eq){
+            var es = eq.insp?expiry(eq.insp):{cls:'ex-ok',lbl:'Not set'};
+            return e('tr',{key:eq.id},
+              e('td',{className:'tb'},eq.name),
+              e('td',{className:'tm',style:{fontSize:11}},eq.cat||'—'),
+              e('td',{className:'tm',style:{fontSize:11}},eq.pn||'—'),
+              e('td',{style:{fontSize:12}},eq.sup||'—'),
+              e('td',{className:'tm',style:{fontSize:11}},eq.serial||'—'),
+              e('td',null,e(Badge,{t:eq.loc||'—',c:'gray'})),
+              e('td',null,e('span',{className:es.cls,style:{fontSize:11,fontFamily:'var(--fm)'}},eq.insp?es.lbl:'—')),
+              e('td',{style:{fontSize:11,color:'var(--text2)'}},eq.cert||'—'),
+              e('td',null,e(Btn,{lbl:'Remove',sm:true,style:{color:'var(--red)'},onClick:function(){remove(eq.id);}}))
+            );
+          }))
+        )
+      )
+    ),
+    showAdd && e(Overlay,{title:'Add Service Equipment',lg:true,onClose:function(){setShowAdd(false);},onSave:add},
+      e('div',{className:'fg2'},
+        e(Input,{label:'Equipment name',value:form.name,onChange:sf('name')}),
+        e(Input,{label:'Catalogue ID (e.g. SE-07)',value:form.cat,onChange:sf('cat')}),
+        e(Input,{label:'Part number',value:form.pn,onChange:sf('pn')}),
+        e(Input,{label:'Supplier',value:form.sup,onChange:sf('sup')}),
+        e(Input,{label:'Serial number',value:form.serial,onChange:sf('serial')}),
+        e(Sel,{label:'Location',value:form.loc,onChange:sf('loc'),opts:locs}),
+        e(Input,{label:'Next inspection date',type:'date',value:form.insp,onChange:sf('insp')}),
+        e(Input,{label:'Calibration cert ref',value:form.cert,onChange:sf('cert')})
+      ),
+      e(Textarea,{label:'Notes',value:form.notes,onChange:sf('notes')})
+    )
+  );
+}
+
+function BenchmarkPage(props) {
+  var st = props.st;
+  var car = st.cars.find(function(c){return c.id===props.carId;})||st.cars[0];
+  var parts = st.parts.filter(function(p){return p.carId===car.id;});
+  var comm = [
+    {part:'Front wheel bearing',  yours:650,  avg:780,  min:420},
+    {part:'Brake pads (front)',   yours:400,  avg:385,  min:200},
+    {part:'Front ARB drop link',  yours:600,  avg:720,  min:310},
+    {part:'Shock absorber (front)',yours:1200,avg:1100, min:650},
+    {part:'Gearbox service',      yours:3000, avg:2800, min:1500}
+  ];
+  var stages = [
+    {stage:'SS2 Mzabibu',  yours:'18:42', med:'19:05', pct:'Top 35%'},
+    {stage:'SS5 Kengen',   yours:'—',     med:'10:45', pct:null},
+    {stage:'SS11 Soysambu',yours:'—',     med:'20:15', pct:null}
+  ];
+
+  return e('div',null,
+    e('div',{className:'card gap',style:{background:'rgba(21,101,192,.04)',borderColor:'rgba(21,101,192,.2)'}},
+      e('div',{style:{fontSize:13,color:'var(--text2)'}},
+        e('strong',{style:{color:'var(--blue)'}},'Community Benchmarking'),
+        ' — Your anonymised data is shared when opted in. Comparing '+car.cls+' ('+car.grav+'% gravel) against '+car.cls+' teams in East Africa. Minimum 5 contributors per data point.'
+      )
+    ),
+    e('div',{className:'g2 gap'},
+      e('div',{className:'card'},
+        e(SH,{title:'Part Intervals vs Community'}),
+        e('div',{className:'tbl-wrap'},
+          e('table',null,
+            e('thead',null,e('tr',null,e('th',null,'Part'),e('th',null,'Your interval'),e('th',null,'Class avg'),e('th',null,'Class min'),e('th',null,'Comparison'))),
+            e('tbody',null, comm.map(function(d){
+              var diff=Math.round(((d.yours-d.avg)/d.avg)*100);
+              return e('tr',{key:d.part},
+                e('td',{className:'tb'},d.part),
+                e('td',{className:'tm'},d.yours+' Eq.km'),
+                e('td',{className:'tm'},d.avg+' Eq.km'),
+                e('td',{className:'tm',style:{color:'var(--text3)'}},d.min+' Eq.km'),
+                e('td',null,e(Badge,{t:(diff>=0?'+':'')+diff+'% vs avg',c:diff>=0?'green':'amber'}))
+              );
+            }))
+          )
+        )
+      ),
+      e('div',{className:'card'},
+        e(SH,{title:'Stage Times — Safari Kenya 2026'}),
+        e('div',{className:'tbl-wrap'},
+          e('table',null,
+            e('thead',null,e('tr',null,e('th',null,'Stage'),e('th',null,'Your time'),e('th',null,'Class median'),e('th',null,'Percentile'))),
+            e('tbody',null, stages.map(function(d){
+              return e('tr',{key:d.stage},
+                e('td',{className:'tb'},d.stage),
+                e('td',{className:'tm',style:{color:d.yours!=='—'?'var(--green)':'var(--text3)'}},d.yours),
+                e('td',{className:'tm'},d.med),
+                e('td',null,d.pct?e(Badge,{t:d.pct,c:'green'}):e('span',{style:{color:'var(--text3)',fontSize:11}},'Log stage time'))
+              );
+            }))
+          )
+        ),
+        e('div',{style:{fontSize:11,color:'var(--text3)',marginTop:12}},'Log your stage times on the Event page to see performance percentile vs the community.')
+      )
+    )
+  );
+}
+
+// ── Login ────────────────────────────────────────────────────────
+function Login(props) {
+  var [tab, setTab] = useState('login');
+  var [email, setEmail] = useState('driver@stagetrack.app');
+  var [pass, setPass] = useState('rally2026');
+  var [name, setName] = useState('');
+  var [err, setErr] = useState('');
+
+  function doLogin() {
+    if(!email||!pass){setErr('Enter email and password.');return;}
+    props.onLogin(email,name||'Rally Driver');
+  }
+  function doReg() {
+    if(!email||!pass||!name){setErr('All fields required.');return;}
+    props.onLogin(email,name);
+  }
+
+  return e('div',{className:'login-screen'},
+    e('div',{className:'login-box'},
+      e('div',{className:'login-logo'},e('span',null,'STAGE'),'TRACK'),
+      e('div',{className:'login-tag'},'Rally Parts & Operations Management'),
+      e('div',{className:'tabs'},
+        e('div',{className:'tab'+(tab==='login'?' active':''),onClick:function(){setTab('login');setErr('');}}, 'Sign In'),
+        e('div',{className:'tab'+(tab==='reg'?' active':''),onClick:function(){setTab('reg');setErr('');}}, 'Register')
+      ),
+      err && e('div',{className:'err-msg'},err),
+      tab==='login'?e('div',null,
+        e(Input,{label:'Email',value:email,onChange:setEmail,onEnter:doLogin}),
+        e(Input,{label:'Password',type:'password',value:pass,onChange:setPass,onEnter:doLogin}),
+        e(Btn,{lbl:'Sign In',red:true,onClick:doLogin,style:{width:'100%',justifyContent:'center',marginTop:8}}),
+        e('div',{style:{fontSize:11,color:'var(--text3)',textAlign:'center',marginTop:12}},'Demo: driver@stagetrack.app / rally2026')
+      ):e('div',null,
+        e(Input,{label:'Your name',value:name,onChange:setName}),
+        e(Input,{label:'Email',value:email,onChange:setEmail}),
+        e(Input,{label:'Password',type:'password',value:pass,onChange:setPass}),
+        e(Btn,{lbl:'Create Account',red:true,onClick:doReg,style:{width:'100%',justifyContent:'center',marginTop:8}})
+      )
+    )
+  );
+}
+
+// ── Failure modal (global) ───────────────────────────────────────
+function FailureModal(props) {
+  var [form, setForm] = useState({part:props.data?props.data.part||'':'',mode:'wear',stage:'',eq:0,notes:''});
+  function sf(k){return function(v){setForm(function(f){var n=Object.assign({},f);n[k]=v;return n;});};}
+  function save(){
+    setStore(function(s){return Object.assign({},s,{failures:s.failures.concat([Object.assign({},form,{id:uid(),carId:props.carId,int:form.mode==='wear'?parseFloat(form.eq):null,date:new Date().toISOString().slice(0,10)})])});});
+    props.onClose(); toast('Failure logged',form.part);
+  }
+  return e(Overlay,{title:'Log Failure',onClose:props.onClose,onSave:save,saveLbl:'Log Failure'},
+    e(Input,{label:'Part name',value:form.part,onChange:sf('part')}),
+    e('div',{className:'form-row'},
+      e('label',{className:'form-label'},'Failure mode'),
+      e('div',{className:'rg'},
+        ['wear','impact','preventive'].map(function(m){
+          return e('div',{key:m,className:'rp'+(form.mode===m?' rp-'+m:''),onClick:function(){sf('mode')(m);}},
+            m==='wear'?'Wear / Fatigue':m==='impact'?'Impact / Damage':'Preventive');
+        })
+      )
+    ),
+    e('div',{className:'fg2'},
+      e(Input,{label:'Stage / location',value:form.stage,onChange:sf('stage')}),
+      e(Input,{label:'Eq.km at failure',type:'number',value:String(form.eq),onChange:function(v){sf('eq')(parseFloat(v)||0);}})
+    ),
+    e(Textarea,{label:'Notes',value:form.notes,onChange:sf('notes')})
+  );
+}
+
+// ── Root App ─────────────────────────────────────────────────────
+function App() {
+  var st = useStore();
+  var [loggedIn, setLoggedIn] = useState(false);
+  var [page, setPage] = useState('dashboard');
+  var [carId, setCarId] = useState('c1');
+  var [collapsed, setCollapsed] = useState(false);
+  var [modal, setModal] = useState(null);
+
+  if(!loggedIn) return e(Login, { onLogin:function(email,name){
+    setStore(function(s){return Object.assign({},s,{user:{email:email,name:name}});});
+    setLoggedIn(true);
+  }});
+
+  var car = st.cars.find(function(c){return c.id===carId;})||st.cars[0];
+  var crit = st.parts.filter(function(p){return p.carId===carId&&lifeOf(p.used,p.int).s==='crit';}).length;
+  var expSafe = st.safety.filter(function(s){return s.carId===carId&&new Date(s.exp)<new Date();}).length;
+
+  var navGroups = [
+    { label:'Overview', items:[{id:'dashboard',ico:'dash',lbl:'Dashboard'},{id:'cars',ico:'car',lbl:'My Cars'}] },
+    { label:'Event', items:[{id:'event',ico:'ev',lbl:'Active Event'},{id:'fuel',ico:'fuel',lbl:'Fuel Planner'}] },
+    { label:'Parts & Safety', items:[{id:'parts',ico:'part',lbl:'Parts Tracker'},{id:'failures',ico:'fail',lbl:'Failure Log'},{id:'consumables',ico:'oil',lbl:'Consumables'},{id:'safety',ico:'safe',lbl:'Safety & Expiry'}] },
+    { label:'Logistics', items:[{id:'inventory',ico:'inv',lbl:'Inventory'},{id:'equipment',ico:'tool',lbl:'Service Equip.'},{id:'benchmark',ico:'bch',lbl:'Benchmark'}] }
+  ];
+
+  var pageProps = { st:st, carId:carId, setCarId:setCarId, setPage:setPage, setModal:setModal };
+  var pages = {
+    dashboard: e(Dashboard, pageProps),
+    cars:      e(CarsPage, pageProps),
+    event:     e(EventPage, pageProps),
+    parts:     e(PartsPage, pageProps),
+    failures:  e(FailuresPage, pageProps),
+    consumables: e(ConsumablesPage, pageProps),
+    safety:    e(SafetyPage, pageProps),
+    inventory: e(InventoryPage, pageProps),
+    fuel:      e(FuelPage, pageProps),
+    equipment: e(EquipmentPage, pageProps),
+    benchmark: e(BenchmarkPage, pageProps)
+  };
+  var pageTitle = {dashboard:'Dashboard',cars:'My Cars',event:'Active Event',parts:'Parts Tracker',failures:'Failure Log',consumables:'Consumables & Oils',safety:'Safety & Expiry',inventory:'Inventory',fuel:'Fuel Planner',equipment:'Service Equipment',benchmark:'Benchmark'};
+
+  return e('div', { id:'app' },
+    // Sidebar
+    e('div', { className:'sidebar'+(collapsed?' collapsed':'') },
+      e('div', { className:'sidebar-logo' },
+        e('div', { className:'logo-mark' }, e('svg',{viewBox:'0 0 24 24',width:16,height:16,fill:'white'},e('path',{d:'M13 2L3 14h9l-1 8 10-12h-9l1-8z'}))),
+        e('div', { className:'logo-text' }, e('span',null,'STAGE'), 'TRACK')
+      ),
+      navGroups.map(function(g) {
+        return e('div',{key:g.label,className:'nav-group'},
+          e('div',{className:'nav-label'},g.label),
+          g.items.map(function(item) {
+            var hasBadge = (item.id==='parts'&&crit>0)||(item.id==='safety'&&expSafe>0);
+            return e('div',{key:item.id,className:'nav-item'+(page===item.id?' active':''),onClick:function(){setPage(item.id);}},
+              e(I,{n:item.ico,sz:15}),
+              e('span',{className:'nav-label-text'},item.lbl),
+              hasBadge && e('span',{className:'badge badge-red',style:{marginLeft:'auto',fontSize:10,padding:'1px 5px'}},
+                item.id==='parts'?crit:expSafe
+              )
+            );
+          })
+        );
+      }),
+      e('div',{className:'sidebar-bottom'},
+        e('div',{className:'sb-car',onClick:function(){setPage('cars');}},
+          e('div',{className:'sb-car-name'},e('span',{className:'car-dot'}),'#'+car.number),
+          e('div',{className:'sb-car-detail'},car.make+' '+car.model+' · '+car.cls)
+        )
+      )
+    ),
+    // Main
+    e('div',{className:'main'},
+      e('div',{className:'topbar'},
+        e('button',{style:{background:'none',border:'none',color:'var(--text3)',cursor:'pointer',padding:'4px 8px',display:'flex',alignItems:'center'},onClick:function(){setCollapsed(function(c){return !c;});}},
+          e(I,{n:'arr',sz:16})
+        ),
+        e('span',{className:'topbar-title'}, pageTitle[page]||page),
+        crit>0 && e(Badge,{t:'⚠ '+crit+' critical',c:'red'}),
+        expSafe>0 && e(Badge,{t:'⚠ '+expSafe+' expired',c:'red'}),
+        e('span',{className:'spacer'}),
+        e('span',{style:{fontSize:12,color:'var(--text3)'}}, st.user.name),
+        e(Btn,{lbl:'Sign out',sm:true,onClick:function(){setLoggedIn(false);}})
+      ),
+      e('div',{className:'content'}, pages[page] || e('div',{className:'empty'},e('div',{className:'empty-title'},'Coming soon')))
+    ),
+    // Global failure modal
+    modal && modal.type==='failure' && e(FailureModal,{data:modal.data,carId:carId,onClose:function(){setModal(null);}})
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('app')).render(e(App));
+</script>
+</body>
+</html>
