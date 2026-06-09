@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Badge, Button, Icon, Toast } from "./components/ui";
-import { cloneSeed, expiry, loadStore, saveStore, SEED, type StoreLike } from "./lib/stagetrack";
+import { cloneSeed, expiry, lifeOf, SEED, type StoreLike } from "./lib/stagetrack";
+import { loadStore, saveStore } from "./lib/api";
 import {
   BenchmarkPage,
   CarsPage,
@@ -96,7 +97,7 @@ function AppShell({
   children: ReactNode;
 }) {
   const car = store.cars.find((entry: any) => entry.id === carId) ?? store.cars[0];
-  const criticalCount = store.parts.filter((entry: any) => entry.carId === carId && expiry(entry.exp).cls === "ex-expired").length;
+  const criticalCount = store.parts.filter((entry: any) => entry.carId === carId && lifeOf(entry.used, entry.int).level === "crit").length;
   const expiredCount = store.safety.filter((entry: any) => entry.carId === carId && new Date(entry.exp) < new Date()).length;
 
   return (
@@ -165,8 +166,12 @@ function AppShell({
           {criticalCount > 0 ? <Badge tone="red">⚠ {criticalCount} critical</Badge> : null}
           {expiredCount > 0 ? <Badge tone="red">⚠ {expiredCount} expired</Badge> : null}
           <span className="spacer" />
-          <span className="topbar-user">{store.user.name}</span>
-          <Button small onClick={onSignOut}>Sign out</Button>
+          <span className="topbar-user desktop-only">{store.user.name}</span>
+          <button className="topbar-signout" type="button" onClick={onSignOut} aria-label="Sign out" title="Sign out">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="white" aria-hidden="true">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </button>
         </div>
 
         <div className="content">
@@ -178,7 +183,8 @@ function AppShell({
 }
 
 export function App() {
-  const [store, setStore] = useState<StoreLike>(() => loadStore<StoreLike>() ?? cloneSeed(SEED));
+  const [store, setStore] = useState<StoreLike | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [page, setPage] = useState<PageId>("dashboard");
   const [carId, setCarId] = useState("c1");
@@ -188,8 +194,33 @@ export function App() {
   const [toast, setToast] = useState<ToastState>(null);
 
   useEffect(() => {
-    saveStore(store);
-  }, [store]);
+    let cancelled = false;
+    void (async () => {
+      try {
+        const initial = await loadStore();
+        if (cancelled) return;
+        setStore(initial);
+      } catch {
+        if (cancelled) return;
+        setStore(cloneSeed(SEED));
+      } finally {
+        if (!cancelled) setHydrated(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || !store) return;
+    const timer = window.setTimeout(() => {
+      void saveStore(store).catch(() => {
+        // Keep the app usable if persistence temporarily fails.
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [store, hydrated]);
 
   useEffect(() => {
     if (!toast) return;
@@ -198,12 +229,23 @@ export function App() {
   }, [toast]);
 
   const updateStore = (updater: (current: StoreLike) => StoreLike) => {
-    setStore((current) => updater(current));
+    setStore((current) => (current ? updater(current) : current));
   };
 
   const notify = (title: string, sub?: string, type: "ok" | "err" = "ok") => {
     setToast({ title, sub, type });
   };
+
+  if (!store) {
+    return (
+      <div className="login-screen">
+        <div className="login-box">
+          <div className="login-logo"><span>STAGE</span>TRACK</div>
+          <div className="login-tag">Loading secure rally workspace...</div>
+        </div>
+      </div>
+    );
+  }
 
   if (!loggedIn) {
     return (

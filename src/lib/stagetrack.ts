@@ -14,32 +14,12 @@ export type StoreLike = {
   equipment: any[];
 };
 
-export const STORAGE_KEY = "stagetrack_v2";
-
 export function uid() {
   return `x${Math.random().toString(36).slice(2, 9)}`;
 }
 
 export function cloneSeed<T>(seed: T): T {
   return JSON.parse(JSON.stringify(seed));
-}
-
-export function loadStore<T>(): T | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-}
-
-export function saveStore<T>(data: T) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    // Ignore quota / private mode errors.
-  }
 }
 
 export function fmtTime(ms?: number | null) {
@@ -240,4 +220,3 @@ export const SEED: StoreLike = {
     { id: "eq7", tId: "t1", cat: "SE-31", name: "Engine crane 1T", pn: "CRANE-001", sup: "Sealey", serial: "SY-CR-0881", loc: "Workshop", insp: "2026-06-01", cert: "LOLER-2025-88" },
   ],
 };
-

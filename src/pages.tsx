@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Badge,
@@ -192,7 +192,7 @@ export function DashboardPage({ store, carId, setPage }: PageProps) {
       <Card>
         <SectionHeader title="Inventory Summary" right={<Button small onClick={() => setPage("inventory")}>Manage →</Button>} />
         <div className="tbl-wrap">
-          <table>
+          <table className="stack-table">
             <thead>
               <tr>
                 <th>Part</th>
@@ -211,14 +211,14 @@ export function DashboardPage({ store, carId, setPage }: PageProps) {
                 const low = total < entry.min;
                 return (
                   <tr key={entry.id}>
-                    <td className="tb">{entry.name}</td>
-                    <td className="tm" style={{ textAlign: "center" }}>{entry.rCar}</td>
-                    <td className="tm" style={{ textAlign: "center" }}>{entry.mCar}</td>
-                    <td className="tm" style={{ textAlign: "center" }}>{entry.van}</td>
-                    <td className="tm" style={{ textAlign: "center", color: "var(--purple)" }}>{entry.pool}</td>
-                    <td className="tm tb" style={{ textAlign: "center", color: low ? "var(--red)" : "var(--text)" }}>{total}</td>
-                    <td className="tm" style={{ textAlign: "center", color: "var(--text3)" }}>{entry.min}</td>
-                    <td><Badge tone={low ? "red" : "green"}>{low ? "ORDER" : "OK"}</Badge></td>
+                    <td data-label="Part" className="tb">{entry.name}</td>
+                    <td data-label="Rally Car" className="tm" style={{ textAlign: "center" }}>{entry.rCar}</td>
+                    <td data-label="Mgmt Car" className="tm" style={{ textAlign: "center" }}>{entry.mCar}</td>
+                    <td data-label="Service Van" className="tm" style={{ textAlign: "center" }}>{entry.van}</td>
+                    <td data-label="Pool" className="tm" style={{ textAlign: "center", color: "var(--purple)" }}>{entry.pool}</td>
+                    <td data-label="Total" className="tm tb" style={{ textAlign: "center", color: low ? "var(--red)" : "var(--text)" }}>{total}</td>
+                    <td data-label="Min" className="tm" style={{ textAlign: "center", color: "var(--text3)" }}>{entry.min}</td>
+                    <td data-label="Status"><Badge tone={low ? "red" : "green"}>{low ? "ORDER" : "OK"}</Badge></td>
                   </tr>
                 );
               })}
@@ -240,13 +240,18 @@ export function CarsPage({ store, carId, setCarId, notify, updateStore }: PagePr
     make: "",
     model: "",
     year: 2024,
+    chassis: "",
+    fiaGroup: "",
     number: "",
     cls: "GR N5",
     engine: "",
     disp: "",
+    induction: "",
     power: "",
+    powerKw: "",
     torque: "",
     fuelType: "Petrol",
+    idleLph: "",
     gbox: "",
     gboxSpeeds: "5",
     tcType: "",
@@ -263,9 +268,15 @@ export function CarsPage({ store, carId, setCarId, notify, updateStore }: PagePr
     shockMake: "",
     springRates: "",
     tyreSize: "225/45R17",
+    tyreCompoundGravel: "",
+    tyreCompoundAsphalt: "",
     rimSize: "17x8",
     weightMin: "",
     weightActual: "",
+    buildDate: "",
+    rebuildDate: "",
+    buildHistory: "",
+    teamNotes: "",
     notes: "",
   };
   const [form, setForm] = useState<any>(blankForm);
@@ -302,7 +313,7 @@ export function CarsPage({ store, carId, setCarId, notify, updateStore }: PagePr
     setEditId(null);
   }
 
-  const stepLabels = ["Identity", "Drivetrain", "Fuel & Tyres", "Notes & Profile"];
+  const stepLabels = ["Identity", "Drivetrain", "Fuel & Tyres", "Build Profile"];
 
   function renderStep() {
     if (step === 1) {
@@ -426,7 +437,14 @@ export function CarsPage({ store, carId, setCarId, notify, updateStore }: PagePr
     return (
       <div>
         <div style={{ fontSize: 13, color: "var(--text2)", marginBottom: 16, lineHeight: 1.6 }}>
-          Surface profile is used to match your wear data against community benchmarks for similar cars on similar events. Set percentages that reflect your typical season.
+          Surface profile is used to match your wear data against community benchmarks for similar cars on similar events. Build profile details help context wear, benchmark comparisons and future spec expansion.
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text2)", margin: "0 0 10px", textTransform: "uppercase", letterSpacing: 1 }}>
+          Identity & Build History
+        </div>
+        <div className="fg2">
+          <Input label="Chassis / VIN" value={form.chassis} onChange={setField("chassis")} placeholder="VA-001 / WRC-21-047" />
+          <Input label="FIA group / regulation class" value={form.fiaGroup} onChange={setField("fiaGroup")} placeholder="FIA Rally2 / Appendix J" />
         </div>
         <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text2)", margin: "0 0 10px", textTransform: "uppercase", letterSpacing: 1 }}>
           Typical Surface Profile (%) - should add to 100
@@ -455,12 +473,44 @@ export function CarsPage({ store, carId, setCarId, notify, updateStore }: PagePr
         <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text2)", margin: "0 0 10px", textTransform: "uppercase", letterSpacing: 1 }}>
           Build Notes & History
         </div>
+        <div className="fg2">
+          <Input label="Original build date" type="date" value={form.buildDate} onChange={setField("buildDate")} />
+          <Input label="Last major rebuild date" type="date" value={form.rebuildDate} onChange={setField("rebuildDate")} />
+        </div>
+        <div className="fg3">
+          <Input label="Forced induction type" value={form.induction} onChange={setField("induction")} placeholder="Turbo / NA / Supercharged" />
+          <Input label="Power output (bhp)" value={form.power} onChange={setField("power")} placeholder="240 bhp" />
+          <Input label="Power output (kW)" value={form.powerKw} onChange={setField("powerKw")} placeholder="179 kW" />
+        </div>
+        <div className="fg3">
+          <Input label="Torque (Nm)" value={form.torque} onChange={setField("torque")} placeholder="320 Nm" />
+          <Input label="Idle consumption (L/hr)" value={form.idleLph} onChange={setField("idleLph")} placeholder="1.2" />
+          <Input label="Preferred tyre size" value={form.tyreSize} onChange={setField("tyreSize")} placeholder="225/45R17" />
+        </div>
+        <div className="fg2">
+          <Input label="Preferred gravel compound" value={form.tyreCompoundGravel} onChange={setField("tyreCompoundGravel")} placeholder="Soft gravel" />
+          <Input label="Preferred asphalt compound" value={form.tyreCompoundAsphalt} onChange={setField("tyreCompoundAsphalt")} placeholder="Medium asphalt" />
+        </div>
         <Textarea
-          label="Notes — build spec, known quirks, service history"
+          label="Build history — known quirks, service history, spec changes"
           rows={5}
+          value={form.buildHistory}
+          onChange={setField("buildHistory")}
+          placeholder="e.g. Full Group 4 historic spec. BDG engine built by Brian Hart Engineering. Bilstein dampers. ZF limited-slip diff."
+        />
+        <Textarea
+          label="Team notes — setup tips, reminders, observations"
+          rows={4}
+          value={form.teamNotes}
+          onChange={setField("teamNotes")}
+          placeholder="e.g. Stronger front spring on fesh-fesh, inspect air filter after every loop."
+        />
+        <Textarea
+          label="Legacy notes — extra remarks visible on the car card"
+          rows={4}
           value={form.notes}
           onChange={setField("notes")}
-          placeholder="e.g. Full Group 4 historic spec. BDG engine built by Brian Hart Engineering. Bilstein dampers. ZF limited-slip diff."
+          placeholder="Keep using this for short display notes on the fleet card."
         />
       </div>
     );
@@ -531,11 +581,39 @@ export function CarsPage({ store, carId, setCarId, notify, updateStore }: PagePr
                 <span style={{ color: "var(--text2)" }}>Surface: </span>
                 {entry.grav}% gravel · {entry.tarm}% tarmac{entry.snow > 0 ? ` · ${entry.snow}% snow` : ""}
                 <br />
+                {entry.chassis || entry.fiaGroup ? (
+                  <>
+                    <span style={{ color: "var(--text2)" }}>Build: </span>
+                    {entry.chassis ? `Chassis ${entry.chassis}` : ""}
+                    {entry.chassis && entry.fiaGroup ? " · " : ""}
+                    {entry.fiaGroup || ""}
+                    <br />
+                  </>
+                ) : null}
+                {entry.induction || entry.idleLph ? (
+                  <>
+                    <span style={{ color: "var(--text2)" }}>Powertrain: </span>
+                    {entry.induction || "NA"}
+                    {entry.power ? ` · ${entry.power}` : ""}
+                    {entry.powerKw ? ` / ${entry.powerKw} kW` : ""}
+                    {entry.idleLph ? ` · Idle ${entry.idleLph} L/hr` : ""}
+                    <br />
+                  </>
+                ) : null}
                 {entry.notes ? (
                   <>
                     <span style={{ color: "var(--text2)" }}>Notes: </span>
                     {entry.notes.slice(0, 120)}
                     {entry.notes.length > 120 ? "…" : ""}
+                  </>
+                ) : null}
+                {entry.chassis || entry.fiaGroup ? (
+                  <>
+                    <br />
+                    <span style={{ color: "var(--text2)" }}>Profile: </span>
+                    {entry.chassis ? `Chassis ${entry.chassis}` : ""}
+                    {entry.chassis && entry.fiaGroup ? " · " : ""}
+                    {entry.fiaGroup || ""}
                   </>
                 ) : null}
               </div>
@@ -601,9 +679,17 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
   const events = store.events.filter((entry: any) => entry.carId === car.id);
   const [selId, setSelId] = useState((events.find((entry: any) => entry.status === "active") || events[0] || {}).id || "");
   const [showAdd, setShowAdd] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [logId, setLogId] = useState<string | null>(null);
   const [tInput, setTInput] = useState("");
   const [form, setForm] = useState({ name: "", country: "", surface: "Gravel", start: "", end: "", mult: 2.5, ssKm: 0, liKm: 0 });
+  const [importForm, setImportForm] = useState({ name: "", country: "", surface: "Gravel/Fesh-fesh", start: "", end: "", mult: 2.5 });
+  const [importText, setImportText] = useState("");
+  const [timerMode, setTimerMode] = useState(false);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [timerStartedAt, setTimerStartedAt] = useState<number | null>(null);
+  const [timerElapsed, setTimerElapsed] = useState(0);
+  const [timerNow, setTimerNow] = useState(Date.now());
 
   useEffect(() => {
     const nextId = (events.find((entry: any) => entry.status === "active") || events[0] || {}).id || "";
@@ -613,6 +699,89 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
   const event = events.find((entry: any) => entry.id === selId);
   const stages = event ? store.stages.filter((stage: any) => stage.evId === event.id).sort((a: any, b: any) => a.ord - b.ord) : [];
   const ssStages = stages.filter((stage: any) => stage.type === "ss");
+  const timerValue = timerRunning && timerStartedAt !== null ? timerNow - timerStartedAt : timerElapsed;
+
+  useEffect(() => {
+    setTimerMode(Boolean(event?.timerMode));
+    setTimerRunning(Boolean(event?.timerRunning));
+    setTimerStartedAt(typeof event?.timerStartedAt === "number" ? event.timerStartedAt : null);
+    setTimerElapsed(typeof event?.timerElapsed === "number" ? event.timerElapsed : 0);
+    setTimerNow(Date.now());
+  }, [event?.id, event?.timerMode, event?.timerRunning, event?.timerStartedAt, event?.timerElapsed]);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    const id = window.setInterval(() => {
+      setTimerNow(Date.now());
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [timerRunning]);
+
+  useEffect(() => {
+    setTimerNow(Date.now());
+  }, [timerStartedAt]);
+
+  function splitCsvLine(line: string) {
+    const cells: string[] = [];
+    let current = "";
+    let quoted = false;
+    for (let index = 0; index < line.length; index += 1) {
+      const char = line[index];
+      if (char === '"' && line[index - 1] !== "\\") {
+        quoted = !quoted;
+        continue;
+      }
+      if (char === "," && !quoted) {
+        cells.push(current.trim());
+        current = "";
+        continue;
+      }
+      current += char;
+    }
+    cells.push(current.trim());
+    return cells;
+  }
+
+  function parseImportedStages(input: string) {
+    const trimmed = input.trim();
+    if (!trimmed) return [] as any[];
+
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      const parsed = JSON.parse(trimmed);
+      const rows = Array.isArray(parsed) ? parsed : parsed.stages || parsed.rows || [];
+      return rows.map((row: any, index: number) => ({
+        tc: row.tc || row.ref || row.code || `S${index + 1}`,
+        name: row.name || row.stage || `Stage ${index + 1}`,
+        type: String(row.type || row.kind || "ss").toLowerCase(),
+        km: parseFloat(row.km ?? row.distance ?? row.actual_km ?? 0) || 0,
+        eq: row.eq !== undefined ? parseFloat(row.eq) || 0 : undefined,
+        ord: parseInt(row.ord ?? row.order ?? String(index + 1)) || index + 1,
+        note: row.note || row.notes || "",
+        ms: row.ms ? parseInt(row.ms) || null : null,
+      }));
+    }
+
+    const lines = trimmed.split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) return [];
+    const headers = splitCsvLine(lines[0]).map((value) => value.toLowerCase());
+    return lines.slice(1).map((line, index) => {
+      const values = splitCsvLine(line);
+      const row: Record<string, string> = {};
+      headers.forEach((header, headerIndex) => {
+        row[header] = values[headerIndex] || "";
+      });
+      return {
+        tc: row.tc || row.ref || row.code || `S${index + 1}`,
+        name: row.name || row.stage || `Stage ${index + 1}`,
+        type: String(row.type || "ss").toLowerCase(),
+        km: parseFloat(row.km || row.distance || row.actual_km || "0") || 0,
+        eq: row.eq ? parseFloat(row.eq) || 0 : undefined,
+        ord: parseInt(row.ord || row.order || String(index + 1)) || index + 1,
+        note: row.note || row.notes || "",
+        ms: row.ms ? parseInt(row.ms) || null : null,
+      };
+    });
+  }
 
   function addEvent() {
     const eq = (parseFloat(String(form.ssKm)) || 0) * (parseFloat(String(form.mult)) || 2.5) + (parseFloat(String(form.liKm)) || 0);
@@ -621,6 +790,14 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
     setSelId(eventData.id);
     setShowAdd(false);
     notify("Event added", form.name);
+  }
+
+  function syncTimer(fields: Record<string, any>) {
+    if (!event) return;
+    updateStore((current) => ({
+      ...current,
+      events: current.events.map((entry: any) => (entry.id === event.id ? { ...entry, ...fields } : entry)),
+    }));
   }
 
   function logTime(stage: any) {
@@ -645,6 +822,123 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
     notify("Stage cancelled");
   }
 
+  function startTimer() {
+    if (timerRunning) return;
+    const startedAt = Date.now() - timerElapsed;
+    setTimerStartedAt(startedAt);
+    setTimerNow(Date.now());
+    setTimerRunning(true);
+    setTimerMode(true);
+    syncTimer({
+      timerMode: true,
+      timerRunning: true,
+      timerStartedAt: startedAt,
+      timerElapsed,
+    });
+  }
+
+  function pauseTimer() {
+    if (!timerRunning || timerStartedAt === null) return;
+    const elapsed = Date.now() - timerStartedAt;
+    setTimerElapsed(elapsed);
+    setTimerRunning(false);
+    setTimerNow(Date.now());
+    syncTimer({
+      timerMode: true,
+      timerRunning: false,
+      timerStartedAt: null,
+      timerElapsed: elapsed,
+    });
+  }
+
+  function resetTimer() {
+    setTimerMode(false);
+    setTimerRunning(false);
+    setTimerStartedAt(null);
+    setTimerElapsed(0);
+    setTimerNow(Date.now());
+    syncTimer({
+      timerMode: false,
+      timerRunning: false,
+      timerStartedAt: null,
+      timerElapsed: 0,
+    });
+  }
+
+  function logStageTime(stage: any, ms: number, source: "timer" | "manual") {
+    updateStore((current) => ({
+      ...current,
+      stages: current.stages.map((entry: any) => (entry.id === stage.id ? { ...entry, ms } : entry)),
+    }));
+    notify("Stage time logged", `${stage.name} — ${fmtTime(ms)}`);
+  }
+
+  function handleStageLog(stage: any) {
+    if (timerMode && timerValue > 0) {
+      logStageTime(stage, Math.round(timerValue), "timer");
+      return;
+    }
+    setLogId(stage.id);
+    setTInput("");
+  }
+
+  function importEvent() {
+    let stagesInput: any[];
+    try {
+      stagesInput = parseImportedStages(importText);
+    } catch (error) {
+      notify("Import failed", error instanceof Error ? error.message : "Invalid itinerary data", "err");
+      return;
+    }
+
+    if (!stagesInput.length) {
+      notify("Import failed", "Paste JSON or CSV stage rows first", "err");
+      return;
+    }
+
+    const eventId = uid();
+    const normalizedStages = stagesInput.map((row, index) => {
+      const type = row.type === "service" ? "service" : row.type === "liaison" || row.type === "tc" ? "liaison" : "ss";
+      const eq = row.eq !== undefined ? row.eq : type === "ss" ? row.km * (parseFloat(String(importForm.mult)) || 2.5) : 0;
+      return {
+        id: uid(),
+        evId: eventId,
+        tc: row.tc,
+        name: row.name,
+        type,
+        km: row.km,
+        eq: Math.round(eq * 10) / 10,
+        ord: row.ord || index + 1,
+        note: row.note || "",
+        ms: row.ms ?? null,
+      };
+    });
+
+    const totalEq = Math.round(normalizedStages.reduce((sum, stage) => sum + (stage.eq || 0), 0) * 10) / 10;
+    const ssKm = Math.round(normalizedStages.filter((stage) => stage.type === "ss").reduce((sum, stage) => sum + (stage.km || 0), 0) * 100) / 100;
+    const liKm = Math.round(normalizedStages.filter((stage) => stage.type !== "ss").reduce((sum, stage) => sum + (stage.km || 0), 0) * 100) / 100;
+    const eventData = {
+      id: eventId,
+      carId: car.id,
+      status: "upcoming",
+      eqKm: totalEq,
+      ssKm,
+      liKm,
+      mult: importForm.mult,
+      ...importForm,
+    };
+
+    updateStore((current) => ({
+      ...current,
+      events: current.events.concat([eventData]),
+      stages: current.stages.concat(normalizedStages),
+    }));
+    setSelId(eventId);
+    setShowImport(false);
+    setImportText("");
+    notify("Itinerary imported", importForm.name || "Event created");
+  }
+
   return (
     <div>
       <SectionHeader
@@ -652,15 +946,18 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
         title="Events"
         right={
           <div className="event-toolbar">
-            {events.length > 1 ? (
-              <select className="fi event-select" value={selId} onChange={(event) => setSelId(event.target.value)}>
-                {events.map((entry: any) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.name}
-                  </option>
-                ))}
-              </select>
-            ) : null}
+            <div className="event-status-bar">
+              {events.length > 1 ? (
+                <select className="fi event-select" value={selId} onChange={(event) => setSelId(event.target.value)}>
+                  {events.map((entry: any) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.name}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </div>
+            <Button onClick={() => setShowImport(true)}>Import Itinerary</Button>
             <Button icon="plus" red onClick={() => setShowAdd(true)}>Add Event</Button>
           </div>
         }
@@ -668,6 +965,25 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
 
       {event ? (
         <div>
+          <Card className="gap event-timer event-timer-sticky">
+            <div className="event-status-bar">
+              <div className="event-timer-display" style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+                <div className="stat-label" style={{ margin: 0 }}>Event timer</div>
+                <div className="timer-value" style={{ fontFamily: "var(--fh)", fontSize: 34, letterSpacing: 1, color: timerMode ? "var(--red)" : "var(--text2)" }}>
+                  {fmtTime(timerValue)}
+                </div>
+                <Badge tone={timerMode ? "green" : "gray"}>{timerMode ? (timerRunning ? "RUNNING" : "PAUSED") : "MANUAL"}</Badge>
+              </div>
+              <div style={{ fontSize: 12, color: "var(--text3)" }}>
+                One stopwatch runs for the whole event. Leave it running and tap any stage row to capture the current time, or use manual entry if the timer has not been started.
+              </div>
+            </div>
+            <div className="event-timer-controls" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+              <Button red onClick={startTimer}>Start</Button>
+              <Button onClick={pauseTimer} disabled={!timerRunning}>Pause</Button>
+              <Button onClick={resetTimer}>Reset</Button>
+            </div>
+          </Card>
           <div className="g5 gap">
             <StatCard label="SS Distance" value={`${event.ssKm} km`} color="var(--red)" size={20} />
             <StatCard label="Liaison" value={`${event.liKm} km`} color="var(--blue)" size={20} />
@@ -715,14 +1031,14 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
                   </div>
                 ) : null}
                 {stage.type === "service" ? <div style={{ fontSize: 11, color: "var(--amber)" }}>SERVICE</div> : null}
-                {stage.type === "ss" && !stage.cancelled ? (
+                {!stage.cancelled ? (
                   <div style={{ minWidth: 100, textAlign: "right" }}>
                     {stage.ms ? (
                       <span style={{ fontFamily: "var(--fm)", fontSize: 12, color: "var(--green)" }}>
                         <>{fmtTime(stage.ms)}</>
                       </span>
                     ) : (
-                      <Button small onClick={() => { setLogId(stage.id); setTInput(""); }}>Log time</Button>
+                      <Button small onClick={() => handleStageLog(stage)}>{timerMode ? "Log timer" : "Log time"}</Button>
                     )}
                   </div>
                 ) : null}
@@ -744,7 +1060,7 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
       )}
 
       {logId ? (
-        <Modal
+          <Modal
           title="Log Stage Time"
           onClose={() => setLogId(null)}
           onSave={() => {
@@ -777,6 +1093,29 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
           </div>
           <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 4, padding: "10px 12px", fontSize: 13, color: "var(--text2)", marginTop: 4 }}>
             Estimated Eq.km: <strong style={{ color: "var(--amber)" }}>{Math.round((parseFloat(String(form.ssKm)) || 0) * (parseFloat(String(form.mult)) || 2.5) + (parseFloat(String(form.liKm)) || 0))}</strong>
+          </div>
+        </Modal>
+      ) : null}
+
+      {showImport ? (
+        <Modal title="Import Rally Itinerary" large onClose={() => setShowImport(false)} onSave={importEvent} saveLabel="Import Itinerary">
+          <div className="fg2">
+            <Input label="Event name" value={importForm.name} onChange={(value) => setImportForm((prev) => ({ ...prev, name: value }))} />
+            <Input label="Country" value={importForm.country} onChange={(value) => setImportForm((prev) => ({ ...prev, country: value }))} />
+            <Input label="Start date" type="date" value={importForm.start} onChange={(value) => setImportForm((prev) => ({ ...prev, start: value }))} />
+            <Input label="End date" type="date" value={importForm.end} onChange={(value) => setImportForm((prev) => ({ ...prev, end: value }))} />
+            <Input label="Surface type" value={importForm.surface} onChange={(value) => setImportForm((prev) => ({ ...prev, surface: value }))} />
+            <Input label="SS multiplier" type="number" value={String(importForm.mult)} onChange={(value) => setImportForm((prev) => ({ ...prev, mult: parseFloat(value) || 2.5 }))} />
+          </div>
+          <Textarea
+            label="Stage rows (JSON array/object or CSV with headers tc,name,type,km,eq,ord,note)"
+            rows={12}
+            value={importText}
+            onChange={setImportText}
+            placeholder={`tc,name,type,km,eq,ord\nSS1,Camp Moran 1,ss,24.35,60.9,1\nTC1,TC to SS2,liaison,40.82,40.82,2`}
+          />
+          <div style={{ fontSize: 11, color: "var(--text3)" }}>
+            Tip: CSV import accepts headers like <code>tc</code>, <code>name</code>, <code>type</code>, <code>km</code>, <code>eq</code>, <code>ord</code>, <code>note</code>, or paste a JSON itinerary payload.
           </div>
         </Modal>
       ) : null}
@@ -826,7 +1165,7 @@ export function PartsPage({ store, carId, setModal, updateStore, notify }: PageP
       </div>
       <Card>
         <div className="tbl-wrap">
-          <table>
+          <table className="stack-table">
             <thead>
               <tr>
                 <th>Part</th>
@@ -847,21 +1186,21 @@ export function PartsPage({ store, carId, setModal, updateStore, notify }: PageP
                 const suggested = getSuggested(entry.name);
                 return (
                   <tr key={entry.id}>
-                    <td>
+                    <td data-label="Part">
                       <div className="tb">{entry.name}</div>
                       <div style={{ fontSize: 10, color: "var(--text3)" }}>{entry.sys}</div>
                     </td>
-                    <td className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
-                    <td style={{ fontSize: 12 }}>{entry.sup || "—"}</td>
-                    <td className="tm">{entry.used}</td>
-                    <td>
+                    <td data-label="Part No." className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
+                    <td data-label="Supplier" style={{ fontSize: 12 }}>{entry.sup || "—"}</td>
+                    <td data-label="Used" className="tm">{entry.used}</td>
+                    <td data-label="Interval">
                       <span className="tm">{entry.int}</span>
                       {suggested && suggested !== entry.int ? <div style={{ fontSize: 10, color: "var(--teal)", marginTop: 2 }}>Suggested: {suggested}</div> : null}
                     </td>
-                    <td className="tm" style={{ color: rem < 100 ? "var(--red)" : rem < 300 ? "var(--amber)" : "var(--text2)" }}>{rem}</td>
-                    <td style={{ minWidth: 110 }}><LifeCell used={entry.used} interval={entry.int} /></td>
-                    <td><Badge tone={life.level === "crit" ? "red" : life.level === "warn" ? "amber" : "green"}>{life.label}</Badge></td>
-                    <td>
+                    <td data-label="Remaining" className="tm" style={{ color: rem < 100 ? "var(--red)" : rem < 300 ? "var(--amber)" : "var(--text2)" }}>{rem}</td>
+                    <td data-label="Life" style={{ minWidth: 110 }}><LifeCell used={entry.used} interval={entry.int} /></td>
+                    <td data-label="Status"><Badge tone={life.level === "crit" ? "red" : life.level === "warn" ? "amber" : "green"}>{life.label}</Badge></td>
+                    <td data-label="Actions">
                       <div className="table-actions">
                         <Button small onClick={() => replacePart(entry.id)}>Replace</Button>
                         <Button small style={{ color: "var(--red)" }} onClick={() => setModal({ type: "failure", data: { part: entry.name, carId: car.id } })}>Fail</Button>
@@ -923,7 +1262,7 @@ export function FailuresPage({ store, carId, updateStore, notify }: PageProps) {
       <SectionHeader gap title={`${failures.length} failure records`} right={<Button icon="plus" red onClick={() => setShowAdd(true)}>Log Failure</Button>} />
       <Card className="gap">
         <div className="tbl-wrap">
-          <table>
+          <table className="stack-table">
             <thead>
               <tr>
                 <th>Date</th>
@@ -938,13 +1277,13 @@ export function FailuresPage({ store, carId, updateStore, notify }: PageProps) {
             <tbody>
               {failures.map((entry: any) => (
                 <tr key={entry.id}>
-                  <td className="tm" style={{ fontSize: 11 }}>{entry.date}</td>
-                  <td className="tb">{entry.part}</td>
-                  <td><Badge tone={modeTone[entry.mode] || "gray"}>{entry.mode.toUpperCase()}</Badge></td>
-                  <td style={{ fontSize: 12 }}>{entry.stage || "—"}</td>
-                  <td className="tm">{entry.eq ? `${entry.eq} Eq.km` : "—"}</td>
-                  <td className="tm" style={{ color: entry.mode === "wear" ? "var(--amber)" : "var(--text3)" }}>{entry.int ? `${entry.int} Eq.km` : entry.mode === "impact" ? "N/A (impact)" : "—"}</td>
-                  <td style={{ fontSize: 11, maxWidth: 200, color: "var(--text2)" }}>{entry.notes || "—"}</td>
+                  <td data-label="Date" className="tm" style={{ fontSize: 11 }}>{entry.date}</td>
+                  <td data-label="Part" className="tb">{entry.part}</td>
+                  <td data-label="Mode"><Badge tone={modeTone[entry.mode] || "gray"}>{entry.mode.toUpperCase()}</Badge></td>
+                  <td data-label="Stage" style={{ fontSize: 12 }}>{entry.stage || "—"}</td>
+                  <td data-label="Eq.km" className="tm">{entry.eq ? `${entry.eq} Eq.km` : "—"}</td>
+                  <td data-label="Interval" className="tm" style={{ color: entry.mode === "wear" ? "var(--amber)" : "var(--text3)" }}>{entry.int ? `${entry.int} Eq.km` : entry.mode === "impact" ? "N/A (impact)" : "—"}</td>
+                  <td data-label="Notes" style={{ fontSize: 11, maxWidth: 200, color: "var(--text2)" }}>{entry.notes || "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -955,7 +1294,7 @@ export function FailuresPage({ store, carId, updateStore, notify }: PageProps) {
         <Card>
           <SectionHeader title="Interval Learning — Wear Failures" right={<Badge tone="teal">AI-derived safe intervals</Badge>} />
           <div className="tbl-wrap">
-            <table>
+            <table className="stack-table">
               <thead>
                 <tr>
                   <th>Part</th>
@@ -972,11 +1311,11 @@ export function FailuresPage({ store, carId, updateStore, notify }: PageProps) {
                   const safe = Math.round(minimum * 0.8);
                   return (
                     <tr key={part}>
-                      <td className="tb">{part}</td>
-                      <td className="tm">{values.length}</td>
-                      <td className="tm">{minimum} Eq.km</td>
-                      <td className="tm">{average} Eq.km</td>
-                      <td className="tm" style={{ color: "var(--green)", fontWeight: 600 }}>{safe} Eq.km</td>
+                      <td data-label="Part" className="tb">{part}</td>
+                      <td data-label="Records" className="tm">{values.length}</td>
+                      <td data-label="Shortest" className="tm">{minimum} Eq.km</td>
+                      <td data-label="Average" className="tm">{average} Eq.km</td>
+                      <td data-label="Safe interval" className="tm" style={{ color: "var(--green)", fontWeight: 600 }}>{safe} Eq.km</td>
                     </tr>
                   );
                 })}
@@ -1056,7 +1395,7 @@ export function ConsumablesPage({ store, carId, updateStore, notify }: PageProps
       <SectionHeader gap title="Consumables & Oils" right={<Button icon="plus" red onClick={() => { setForm({ name: "", cat: "Engine Oil", pn: "", sup: "", spec: "", grade: "", intEq: 2000, lastEq: 0, stockL: 0, minL: 0 }); setShowAdd(true); setEditId(null); }}>Add</Button>} />
       <Card>
         <div className="tbl-wrap">
-          <table>
+          <table className="stack-table">
             <thead>
               <tr>
                 <th>Consumable</th>
@@ -1080,13 +1419,13 @@ export function ConsumablesPage({ store, carId, updateStore, notify }: PageProps
                 const stockLow = entry.stockL < entry.minL;
                 return (
                   <tr key={entry.id}>
-                    <td>
+                    <td data-label="Consumable">
                       <div className="tb">{entry.name}</div>
                       <div style={{ fontSize: 10, color: "var(--text3)" }}>{entry.cat}</div>
                     </td>
-                    <td className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
-                    <td style={{ fontSize: 12 }}>{entry.sup || "—"}</td>
-                    <td>
+                    <td data-label="Part No." className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
+                    <td data-label="Supplier" style={{ fontSize: 12 }}>{entry.sup || "—"}</td>
+                    <td data-label="Spec">
                       {entry.spec ? (
                         <div>
                           <div style={{ fontSize: 11 }}>{entry.spec}</div>
@@ -1096,15 +1435,15 @@ export function ConsumablesPage({ store, carId, updateStore, notify }: PageProps
                         "—"
                       )}
                     </td>
-                    <td className="tm">{entry.perEv ? "Per event" : entry.intEq ? `${entry.intEq} Eq.km` : "—"}</td>
-                    <td className="tm">{entry.perEv ? "—" : `${used} Eq.km`}</td>
-                    <td className="tm" style={{ color: tone === "crit" ? "var(--red)" : tone === "warn" ? "var(--amber)" : "var(--text2)" }}>{dueIn !== null ? `${dueIn} Eq.km` : "—"}</td>
-                    <td>
+                    <td data-label="Interval" className="tm">{entry.perEv ? "Per event" : entry.intEq ? `${entry.intEq} Eq.km` : "—"}</td>
+                    <td data-label="Used" className="tm">{entry.perEv ? "—" : `${used} Eq.km`}</td>
+                    <td data-label="Due in" className="tm" style={{ color: tone === "crit" ? "var(--red)" : tone === "warn" ? "var(--amber)" : "var(--text2)" }}>{dueIn !== null ? `${dueIn} Eq.km` : "—"}</td>
+                    <td data-label="Stock">
                       {entry.stockL}L <span style={{ color: "var(--text3)", fontSize: 10 }}>/ {entry.minL}L</span>
                       {stockLow ? <Badge tone="red">LOW</Badge> : null}
                     </td>
-                    <td><Badge tone={tone === "crit" ? "red" : tone === "warn" ? "amber" : "green"}>{tone === "crit" ? "OVERDUE" : tone === "warn" ? "DUE SOON" : "OK"}</Badge></td>
-                    <td>
+                    <td data-label="Status"><Badge tone={tone === "crit" ? "red" : tone === "warn" ? "amber" : "green"}>{tone === "crit" ? "OVERDUE" : tone === "warn" ? "DUE SOON" : "OK"}</Badge></td>
+                    <td data-label="Actions">
                       <div className="table-actions">
                         <Button small onClick={() => markServiced(entry)}>✓ Service</Button>
                         <Button small icon="edit" onClick={() => { setForm({ ...entry }); setEditId(entry.id); setShowAdd(false); }} />
@@ -1172,7 +1511,7 @@ export function SafetyPage({ store, carId, updateStore, notify }: PageProps) {
       </div>
       <Card>
         <div className="tbl-wrap">
-          <table>
+          <table className="stack-table">
             <thead>
               <tr>
                 <th>Item</th>
@@ -1190,14 +1529,14 @@ export function SafetyPage({ store, carId, updateStore, notify }: PageProps) {
                 const ex = expiry(entry.exp);
                 return (
                   <tr key={entry.id}>
-                    <td className="tb">{entry.name}</td>
-                    <td><Badge tone="gray">{entry.cat}</Badge></td>
-                    <td className="tm" style={{ fontSize: 11 }}>{entry.serial || "—"}</td>
-                    <td style={{ fontSize: 11, color: "var(--text2)" }}>{entry.homo || "—"}</td>
-                    <td className="tm" style={{ fontSize: 11 }}>{entry.mfg || "—"}</td>
-                    <td className="tm" style={{ fontSize: 11 }}>{entry.exp}</td>
-                    <td><span className={ex.cls} style={{ fontSize: 11, fontWeight: 600 }}>{ex.label}</span></td>
-                    <td><Button small style={{ color: "var(--red)" }} onClick={() => remove(entry.id)}>Remove</Button></td>
+                    <td data-label="Item" className="tb">{entry.name}</td>
+                    <td data-label="Category"><Badge tone="gray">{entry.cat}</Badge></td>
+                    <td data-label="Serial" className="tm" style={{ fontSize: 11 }}>{entry.serial || "—"}</td>
+                    <td data-label="Homologation" style={{ fontSize: 11, color: "var(--text2)" }}>{entry.homo || "—"}</td>
+                    <td data-label="Mfg date" className="tm" style={{ fontSize: 11 }}>{entry.mfg || "—"}</td>
+                    <td data-label="Expiry" className="tm" style={{ fontSize: 11 }}>{entry.exp}</td>
+                    <td data-label="Status"><span className={ex.cls} style={{ fontSize: 11, fontWeight: 600 }}>{ex.label}</span></td>
+                    <td data-label="Actions"><Button small style={{ color: "var(--red)" }} onClick={() => remove(entry.id)}>Remove</Button></td>
                   </tr>
                 );
               })}
@@ -1266,7 +1605,7 @@ export function InventoryPage({ store, updateStore, notify }: PageProps) {
       </div>
       <Card>
         <div className="tbl-wrap">
-          <table>
+          <table className="stack-table">
             <thead>
               <tr>
                 <th>Part</th>
@@ -1286,11 +1625,11 @@ export function InventoryPage({ store, updateStore, notify }: PageProps) {
                 const low = total < entry.min;
                 return (
                   <tr key={entry.id}>
-                    <td className="tb">{entry.name}</td>
-                    <td className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
-                    <td style={{ fontSize: 12 }}>{entry.sup || "—"}</td>
+                    <td data-label="Part" className="tb">{entry.name}</td>
+                    <td data-label="Part No." className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
+                    <td data-label="Supplier" style={{ fontSize: 12 }}>{entry.sup || "—"}</td>
                     {locations.map((location) => (
-                      <td key={location.key} style={{ textAlign: "center" }}>
+                      <td key={location.key} data-label={location.label} style={{ textAlign: "center" }}>
                         <div className="inventory-stepper">
                           <button onClick={() => adj(entry.id, location.key, -1)}>−</button>
                           <span>{entry[location.key] || 0}</span>
@@ -1298,9 +1637,9 @@ export function InventoryPage({ store, updateStore, notify }: PageProps) {
                         </div>
                       </td>
                     ))}
-                    <td className="tm tb" style={{ textAlign: "center", color: low ? "var(--red)" : "var(--text)" }}>{total}</td>
-                    <td className="tm" style={{ textAlign: "center", color: "var(--text3)" }}>{entry.min}</td>
-                    <td><Badge tone={low ? "red" : "green"}>{low ? "ORDER" : "OK"}</Badge></td>
+                    <td data-label="Total" className="tm tb" style={{ textAlign: "center", color: low ? "var(--red)" : "var(--text)" }}>{total}</td>
+                    <td data-label="Min" className="tm" style={{ textAlign: "center", color: "var(--text3)" }}>{entry.min}</td>
+                    <td data-label="Status"><Badge tone={low ? "red" : "green"}>{low ? "ORDER" : "OK"}</Badge></td>
                   </tr>
                 );
               })}
@@ -1419,7 +1758,7 @@ export function EquipmentPage({ store, updateStore, notify }: PageProps) {
       <SectionHeader gap title="Service Equipment & Workshop Tools" right={<Button icon="plus" red onClick={() => setShowAdd(true)}>Add Equipment</Button>} />
       <Card>
         <div className="tbl-wrap">
-          <table>
+          <table className="stack-table">
             <thead>
               <tr>
                 <th>Equipment</th>
@@ -1438,15 +1777,15 @@ export function EquipmentPage({ store, updateStore, notify }: PageProps) {
                 const ex = entry.insp ? expiry(entry.insp) : { cls: "ex-ok", label: "Not set" };
                 return (
                   <tr key={entry.id}>
-                    <td className="tb">{entry.name}</td>
-                    <td className="tm" style={{ fontSize: 11 }}>{entry.cat || "—"}</td>
-                    <td className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
-                    <td style={{ fontSize: 12 }}>{entry.sup || "—"}</td>
-                    <td className="tm" style={{ fontSize: 11 }}>{entry.serial || "—"}</td>
-                    <td><Badge tone="gray">{entry.loc || "—"}</Badge></td>
-                    <td><span className={ex.cls} style={{ fontSize: 11, fontFamily: "var(--fm)" }}>{entry.insp ? ex.label : "—"}</span></td>
-                    <td style={{ fontSize: 11, color: "var(--text2)" }}>{entry.cert || "—"}</td>
-                    <td><Button small style={{ color: "var(--red)" }} onClick={() => remove(entry.id)}>Remove</Button></td>
+                    <td data-label="Equipment" className="tb">{entry.name}</td>
+                    <td data-label="Cat." className="tm" style={{ fontSize: 11 }}>{entry.cat || "—"}</td>
+                    <td data-label="Part No." className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
+                    <td data-label="Supplier" style={{ fontSize: 12 }}>{entry.sup || "—"}</td>
+                    <td data-label="Serial" className="tm" style={{ fontSize: 11 }}>{entry.serial || "—"}</td>
+                    <td data-label="Location"><Badge tone="gray">{entry.loc || "—"}</Badge></td>
+                    <td data-label="Next Inspection"><span className={ex.cls} style={{ fontSize: 11, fontFamily: "var(--fm)" }}>{entry.insp ? ex.label : "—"}</span></td>
+                    <td data-label="Cal. Cert" style={{ fontSize: 11, color: "var(--text2)" }}>{entry.cert || "—"}</td>
+                    <td data-label="Actions"><Button small style={{ color: "var(--red)" }} onClick={() => remove(entry.id)}>Remove</Button></td>
                   </tr>
                 );
               })}
@@ -1475,6 +1814,19 @@ export function EquipmentPage({ store, updateStore, notify }: PageProps) {
 
 export function BenchmarkPage({ store, carId }: PageProps) {
   const car = store.cars.find((entry: any) => entry.id === carId) ?? store.cars[0];
+  const events = store.events.filter((entry: any) => entry.carId === car.id);
+  const activeEvent = events.find((entry: any) => entry.status === "active") || events[0];
+  const activeStages = activeEvent
+    ? store.stages.filter((stage: any) => stage.evId === activeEvent.id && stage.type === "ss")
+    : [];
+  const loggedStages = activeStages.filter((stage: any) => stage.ms).sort((a: any, b: any) => a.ord - b.ord);
+  const paceSamples = loggedStages.map((stage: any) => ({
+    stage,
+    pace: Math.round((stage.ms || 0) / Math.max(stage.km || 1, 1)),
+  }));
+  const avgPace = paceSamples.length ? Math.round(paceSamples.reduce((sum: number, sample: any) => sum + sample.pace, 0) / paceSamples.length) : null;
+  const bestStage = [...paceSamples].sort((a: any, b: any) => a.pace - b.pace)[0];
+  const criticalParts = store.parts.filter((entry: any) => entry.carId === car.id && lifeOf(entry.used, entry.int).level === "crit");
   const community = [
     { part: "Front wheel bearing", yours: 650, avg: 780, min: 420 },
     { part: "Brake pads (front)", yours: 400, avg: 385, min: 200 },
@@ -1492,14 +1844,20 @@ export function BenchmarkPage({ store, carId }: PageProps) {
     <div>
       <Card className="gap" style={{ background: "rgba(21,101,192,.04)", borderColor: "rgba(21,101,192,.2)" }}>
         <div style={{ fontSize: 13, color: "var(--text2)" }}>
-          <strong style={{ color: "var(--blue)" }}>Community Benchmarking</strong> — Your anonymised data is shared when opted in. Comparing {car.cls} ({car.grav}% gravel) against {car.cls} teams in East Africa. Minimum 5 contributors per data point.
+          <strong style={{ color: "var(--blue)" }}>Benchmarking</strong> — This view now blends live event logs with the car’s maintenance history, so the numbers stay tied to the workflow you are actually using. Community aggregation can layer in later without changing the layout.
         </div>
       </Card>
+      <div className="g4 gap">
+        <StatCard label="Logged SS" value={`${loggedStages.length}/${activeStages.length || 0}`} color="var(--red)" size={20} sub={activeEvent ? activeEvent.name : "No event selected"} />
+        <StatCard label="Avg Pace" value={avgPace !== null ? `${fmtTime(avgPace)}/km` : "—"} color="var(--blue)" size={20} sub="From logged stages" />
+        <StatCard label="Fastest SS" value={bestStage ? fmtTime(bestStage.stage.ms) : "—"} color="var(--green)" size={20} sub={bestStage ? bestStage.stage.name : "Log a stage" } />
+        <StatCard label="Critical Parts" value={criticalParts.length} color={criticalParts.length ? "var(--red)" : "var(--green)"} size={20} sub="Parts at replace level" />
+      </div>
       <div className="g2 gap">
         <Card>
           <SectionHeader title="Part Intervals vs Community" />
           <div className="tbl-wrap">
-            <table>
+            <table className="stack-table">
               <thead>
                 <tr>
                   <th>Part</th>
@@ -1514,11 +1872,11 @@ export function BenchmarkPage({ store, carId }: PageProps) {
                   const diff = Math.round(((entry.yours - entry.avg) / entry.avg) * 100);
                   return (
                     <tr key={entry.part}>
-                      <td className="tb">{entry.part}</td>
-                      <td className="tm">{entry.yours} Eq.km</td>
-                      <td className="tm">{entry.avg} Eq.km</td>
-                      <td className="tm" style={{ color: "var(--text3)" }}>{entry.min} Eq.km</td>
-                      <td><Badge tone={diff >= 0 ? "green" : "amber"}>{`${diff >= 0 ? "+" : ""}${diff}% vs avg`}</Badge></td>
+                      <td data-label="Part" className="tb">{entry.part}</td>
+                      <td data-label="Your interval" className="tm">{entry.yours} Eq.km</td>
+                      <td data-label="Class avg" className="tm">{entry.avg} Eq.km</td>
+                      <td data-label="Class min" className="tm" style={{ color: "var(--text3)" }}>{entry.min} Eq.km</td>
+                      <td data-label="Comparison"><Badge tone={diff >= 0 ? "green" : "amber"}>{`${diff >= 0 ? "+" : ""}${diff}% vs avg`}</Badge></td>
                     </tr>
                   );
                 })}
@@ -1527,30 +1885,48 @@ export function BenchmarkPage({ store, carId }: PageProps) {
           </div>
         </Card>
         <Card>
-          <SectionHeader title="Stage Times — Safari Kenya 2026" />
+          <SectionHeader title={activeEvent ? `Stage Times — ${activeEvent.name}` : "Stage Times"} />
           <div className="tbl-wrap">
-            <table>
+            <table className="stack-table">
               <thead>
                 <tr>
                   <th>Stage</th>
                   <th>Your time</th>
-                  <th>Class median</th>
-                  <th>Percentile</th>
+                  <th>Pace / km</th>
+                  <th>Delta</th>
                 </tr>
               </thead>
               <tbody>
-                {stages.map((entry) => (
-                  <tr key={entry.stage}>
-                    <td className="tb">{entry.stage}</td>
-                    <td className="tm" style={{ color: entry.yours !== "—" ? "var(--green)" : "var(--text3)" }}>{entry.yours}</td>
-                    <td className="tm">{entry.med}</td>
-                    <td>{entry.pct ? <Badge tone="green">{entry.pct}</Badge> : <span style={{ color: "var(--text3)", fontSize: 11 }}>Log stage time</span>}</td>
+                {loggedStages.length > 0 ? (
+                  loggedStages.map((entry: any) => {
+                    const pace = Math.round((entry.ms || 0) / Math.max(entry.km || 1, 1));
+                    const delta = avgPace ? Math.round(((pace - avgPace) / avgPace) * 100) : 0;
+                    return (
+                      <tr key={entry.id}>
+                        <td data-label="Stage" className="tb">{entry.name}</td>
+                        <td data-label="Your time" className="tm" style={{ color: "var(--green)" }}>{fmtTime(entry.ms)}</td>
+                        <td data-label="Pace / km" className="tm">{fmtTime(pace)}/km</td>
+                        <td data-label="Delta">
+                          {avgPace ? (
+                            <Badge tone={delta <= 0 ? "green" : "amber"}>{`${delta <= 0 ? "+" : ""}${delta}% vs avg`}</Badge>
+                          ) : (
+                            <span style={{ color: "var(--text3)", fontSize: 11 }}>Need more logs</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td data-label="Stage" colSpan={4} style={{ color: "var(--text3)", fontSize: 12 }}>
+                      Log stage times from the active event to see pace and trend analysis here.
+                    </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>
-          <div style={{ fontSize: 11, color: "var(--text3)", marginTop: 12 }}>Log your stage times on the Event page to see performance percentile vs the community.</div>
+          <div style={{ fontSize: 11, color: "var(--text3)", marginTop: 12 }}>Stage pace is calculated from the current event’s live logs, so benchmark data updates as soon as you log a time.</div>
         </Card>
       </div>
     </div>
