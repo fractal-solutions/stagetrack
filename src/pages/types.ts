@@ -1,0 +1,9 @@
+export type PageProps = {
+  store: any;
+  carId: string;
+  setCarId: (value: string) => void;
+  setPage: (value: string) => void;
+  setModal: (value: any) => void;
+  updateStore: (updater: (store: any) => any) => void;
+  notify: (title: string, sub?: string, type?: "ok" | "err") => void;
+};

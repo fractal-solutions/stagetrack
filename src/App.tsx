@@ -71,6 +71,14 @@ const NAV_GROUPS: Array<{ label: string; items: Array<{ id: PageId; icon: string
   },
 ];
 
+const BOTTOM_NAV_ITEMS: Array<{ id: PageId; icon: string; label: string }> = [
+  { id: "dashboard", icon: "dash", label: "Dashboard" },
+  { id: "cars", icon: "car", label: "Fleet" },
+  { id: "event", icon: "ev", label: "Event" },
+  { id: "fuel", icon: "fuel", label: "Fuel" },
+  { id: "parts", icon: "part", label: "Parts" },
+];
+
 function AppShell({
   store,
   carId,
@@ -176,6 +184,28 @@ function AppShell({
 
         <div className="content">
           {children}
+        </div>
+
+        <div className="bottom-nav mobile-only">
+          {BOTTOM_NAV_ITEMS.map((item) => {
+            const isActive = page === item.id;
+            const badgeCount = item.id === "parts" ? criticalCount : 0;
+            return (
+              <button
+                key={item.id}
+                className={`bottom-nav-item ${isActive ? "active" : ""}`}
+                onClick={() => setPage(item.id)}
+              >
+                <div className="bottom-nav-icon-wrapper">
+                  <Icon name={item.icon} size={18} />
+                  {badgeCount > 0 ? (
+                    <span className="bottom-nav-badge">{badgeCount}</span>
+                  ) : null}
+                </div>
+                <span className="bottom-nav-label">{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
