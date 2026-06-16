@@ -36,15 +36,13 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
 
   const refuels = (activeEvent.refuels || []).sort((a: any, b: any) => new Date(a.at).getTime() - new Date(b.at).getTime());
 
-  // Total fuel added via refuels
-  const totalRefueled = refuels.reduce((sum: number, r: any) => {
-    if (r.type === "full") return sum + tank; // full refuel means tank was emptied to 0, then filled to tank
-    return sum + r.amount;
-  }, 0);
-
   // Compute per-stage fuel consumption
   let cumulativeL = 0;
   let cumulativeConsumed = 0;
+
+  // Simulate tank level: start full, consume per stage, apply refuels after all stages
+  let tankLevel = tank;
+  let consumedSoFar = 0;
 
   const sections = stages.map((stage: any) => {
     const litres = stage.type === "ss" ? (stage.km * ssRate) / 100 : (stage.km * liRate) / 100;
@@ -52,61 +50,94 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
 
     const isCompleted = stage.ms != null && !stage.cancelled;
     const consumed = isCompleted ? litres : 0;
-    cumulativeConsumed += consumed;
-
-    // Remaining = initial tank + all refueled - consumed so far
-    const remaining = Math.round((tank + totalRefueled - cumulativeConsumed) * 10) / 10;
+    consumedSoFar += consumed;
 
     return {
       ...stage,
       L: Math.round(litres * 10) / 10,
       run: Math.round(cumulativeL * 10) / 10,
       consumedL: Math.round(consumed * 10) / 10,
-      consumedRun: Math.round(cumulativeConsumed * 10) / 10,
-      remaining,
+      consumedRun: Math.round(consumedSoFar * 10) / 10,
       isCompleted,
-      isOverTank: cumulativeL > tank + totalRefueled,
     };
   });
 
+  // Apply consumed fuel to tank
+  tankLevel = Math.max(0, tank - consumedSoFar);
+
+  // Apply refuels in chronological order — each refuel brings tank up
+  let totalAdded = 0;
+  for (const ref of refuels) {
+    if (ref.type === "full") {
+      const added = tank - tankLevel;
+      totalAdded += added;
+      tankLevel = tank;
+    } else {
+      const added = Math.min(ref.amount, tank - tankLevel);
+      totalAdded += added;
+      tankLevel = Math.min(tank, tankLevel + ref.amount);
+    }
+  }
+
   const total = Math.round(cumulativeL * 10) / 10;
-  const totalConsumed = Math.round(cumulativeConsumed * 10) / 10;
-  const remainingFuel = Math.round((tank + totalRefueled - totalConsumed) * 10) / 10;
+  const totalConsumed = Math.round(consumedSoFar * 10) / 10;
+  const remainingFuel = Math.round(tankLevel * 10) / 10;
+  const totalAvailable = Math.round((tank + totalAdded) * 10) / 10;
   const ssTotal = Math.round(sections.filter((s: any) => s.type === "ss").reduce((sum: number, s: any) => sum + s.L, 0) * 10) / 10;
   const liTotal = Math.round(sections.filter((s: any) => s.type !== "ss").reduce((sum: number, s: any) => sum + s.L, 0) * 10) / 10;
   const maxL = Math.max(...sections.map((s: any) => s.L));
   const completedStages = sections.filter((s: any) => s.isCompleted).length;
   const totalStages = sections.length;
   const progressPct = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
-  const totalAvailable = tank + totalRefueled;
+
+  // Per-stage remaining (simplified: after consumption, before refuels)
+  const enrichedSections = sections.map((s) => {
+    const afterConsume = Math.max(0, tank - s.consumedRun);
+    return { ...s, remaining: Math.round(afterConsume * 10) / 10, isOverTank: false };
+  });
 
   function logRefuel() {
     if (refuelType === "custom" && (!customAmount || parseFloat(customAmount) <= 0)) {
       notify("Invalid amount", "Enter a valid fuel amount", "err");
       return;
     }
-    const rawAmount = refuelType === "full" ? tank : parseFloat(customAmount) || 0;
-    const amount = Math.min(rawAmount, tank);
-    if (refuelType === "custom" && rawAmount > tank) {
-      notify("Capped at tank size", `Amount reduced from ${rawAmount}L to ${tank}L (tank capacity)`, "err");
+    const capacity = Math.round(tankLevel * 10) / 10;
+    if (refuelType === "custom") {
+      const rawAmount = parseFloat(customAmount) || 0;
+      const maxAdd = Math.round(Math.max(0, tank - tankLevel) * 10) / 10;
+      if (maxAdd <= 0) {
+        notify("Tank is full", `Tank already at ${tank}L capacity`, "err");
+        return;
+      }
+      const amount = Math.min(rawAmount, maxAdd);
+      if (rawAmount > maxAdd) {
+        notify("Capped at capacity", `Added ${amount}L (tank had ${maxAdd}L free space)`, "err");
+      }
+      updateStore((current) => ({
+        ...current,
+        events: current.events.map((entry: any) =>
+          entry.id === activeEvent.id
+            ? { ...entry, refuels: (entry.refuels || []).concat([{ id: uid(), type: "custom", amount, at: new Date().toISOString() }]) }
+            : entry
+        ),
+      }));
+      notify("Refuel logged", `Added ${amount}L`);
+    } else {
+      // Fill to full
+      const added = Math.round(Math.max(0, tank - tankLevel) * 10) / 10;
+      updateStore((current) => ({
+        ...current,
+        events: current.events.map((entry: any) =>
+          entry.id === activeEvent.id
+            ? { ...entry, refuels: (entry.refuels || []).concat([{ id: uid(), type: "full", amount: added, at: new Date().toISOString() }]) }
+            : entry
+        ),
+      }));
+      notify("Refuel logged", added > 0 ? `Filled to ${tank}L (+${added}L)` : `Tank already at ${tank}L`);
     }
-    updateStore((current) => ({
-      ...current,
-      events: current.events.map((entry: any) =>
-        entry.id === activeEvent.id
-          ? {
-              ...entry,
-              refuels: (entry.refuels || []).concat([
-                { id: uid(), type: refuelType, amount, at: new Date().toISOString() },
-              ]),
-            }
-          : entry
-      ),
-    }));
     setShowRefuel(false);
     setRefuelType("full");
     setCustomAmount("");
-    notify("Refuel logged", refuelType === "full" ? `Filled to ${tank}L` : `Added ${amount}L`);
   }
 
   function removeRefuel(refuelId: string) {
@@ -128,7 +159,7 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
         <StatCard label="SS Rate" value={`${ssRate} L/100`} color="var(--red)" size={20} />
         <StatCard label="Liaison Rate" value={`${liRate} L/100`} color="var(--blue)" size={20} />
         <StatCard label="Total Fuel" value={`${total}L`} color="var(--amber)" size={20} sub={`SS: ${ssTotal}L · Liaison: ${liTotal}L`} />
-        <StatCard label="Tank" value={`${tank}L`} color="var(--text)" size={20} sub={refuels.length > 0 ? `+${totalRefueled}L refueled` : undefined} />
+        <StatCard label="Tank" value={`${tank}L`} color="var(--text)" size={20} sub={refuels.length > 0 ? `+${Math.round(totalAdded)}L refueled` : undefined} />
         <StatCard label="Stops Needed" value={`${Math.max(0, Math.ceil(total / tank) - 1)}`} color="var(--teal)" size={20} />
       </div>
 
@@ -174,7 +205,7 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
             </div>
           }
         />
-        {sections.map((stage: any) => {
+        {enrichedSections.map((stage: any) => {
           const width = maxL > 0 ? Math.round((stage.L / maxL) * 100) : 0;
           return (
             <div
@@ -291,11 +322,16 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
             </div>
           </div>
           {refuelType === "custom" && (
-            <Input label="Amount added (litres)" type="number" value={customAmount} onChange={setCustomAmount} placeholder="e.g. 45" />
+            <>
+              <Input label={`Amount added (max ${Math.round(Math.max(0, tank - tankLevel) * 10) / 10}L)`} type="number" value={customAmount} onChange={setCustomAmount} placeholder={`0 — ${Math.round(Math.max(0, tank - tankLevel) * 10) / 10}`} />
+              <div style={{ fontSize: 11, color: "var(--text3)", marginTop: -8, marginBottom: 8 }}>
+                Tank: {Math.round(tankLevel * 10) / 10}L / {tank}L · Space available: {Math.round(Math.max(0, tank - tankLevel) * 10) / 10}L
+              </div>
+            </>
           )}
           {refuelType === "full" && (
             <div style={{ padding: 10, background: "rgba(46,125,50,.06)", border: "1px solid rgba(46,125,50,.2)", borderRadius: 6, fontSize: 12, color: "var(--green)", marginTop: 4 }}>
-              Tank will be set to {tank}L (full capacity)
+              {tankLevel < tank ? `Will add ${Math.round((tank - tankLevel) * 10) / 10}L to fill to ${tank}L` : `Tank is already full at ${tank}L`}
             </div>
           )}
         </Modal>

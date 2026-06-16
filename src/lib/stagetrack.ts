@@ -12,6 +12,7 @@ export type StoreLike = {
   safety: any[];
   inventory: any[];
   equipment: any[];
+  replacements: any[];
 };
 
 export function uid() {
@@ -219,4 +220,5 @@ export const SEED: StoreLike = {
     { id: "eq6", tId: "t1", cat: "SE-21", name: "Tyre pressure gauge", pn: "TPGAUGE-001", sup: "Longacre", serial: "LA-TP-3301", loc: "Service Van", insp: "2026-09-01", cert: "CERT-2026-101" },
     { id: "eq7", tId: "t1", cat: "SE-31", name: "Engine crane 1T", pn: "CRANE-001", sup: "Sealey", serial: "SY-CR-0881", loc: "Workshop", insp: "2026-06-01", cert: "LOLER-2025-88" },
   ],
+  replacements: [],
 };

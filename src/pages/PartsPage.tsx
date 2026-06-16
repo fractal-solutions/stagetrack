@@ -93,6 +93,14 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
     const part = parts.find((p: any) => p.id === id);
     if (!part) return;
 
+    // Check inventory
+    const invItem = store.inventory.find((inv: any) => inv.pn && part.pn && inv.pn === part.pn);
+    const stock = invItem ? invItem.rCar + invItem.mCar + invItem.van + invItem.pool : 0;
+    if (stock <= 0) {
+      notify("No stock available", `${part.name} (PN: ${part.pn || "—"}) is not in inventory`, "err");
+      return;
+    }
+
     const isEngine = part.sys === "Engine";
     const isGearbox = part.sys === "Gearbox";
 
@@ -100,24 +108,36 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
       const updatedParts = s.parts.map((p: any) => (p.id === id ? { ...p, used: 0 } : p));
       const updatedCars = s.cars.map((c: any) => {
         if (c.id !== car.id) return c;
-        return {
-          ...c,
-          engEq: isEngine ? 0 : c.engEq,
-          gbEq: isGearbox ? 0 : c.gbEq,
-        };
+        return { ...c, engEq: isEngine ? 0 : c.engEq, gbEq: isGearbox ? 0 : c.gbEq };
       });
       const updatedInventory = s.inventory.map((inv: any) => {
-        if (inv.pn && part.pn && inv.pn === part.pn && inv.rCar + inv.van + inv.pool > 0) {
-          const deductAmount = Math.min(1, inv.rCar + inv.van + inv.pool);
+        if (inv.pn && part.pn && inv.pn === part.pn && inv.rCar + inv.mCar + inv.van + inv.pool > 0) {
+          const deductAmount = 1;
           if (inv.rCar >= deductAmount) return { ...inv, rCar: inv.rCar - deductAmount };
+          if (inv.mCar >= deductAmount) return { ...inv, mCar: inv.mCar - deductAmount };
           if (inv.van >= deductAmount) return { ...inv, van: inv.van - deductAmount };
           return { ...inv, pool: inv.pool - deductAmount };
         }
         return inv;
       });
-      return { ...s, parts: updatedParts, cars: updatedCars, inventory: updatedInventory };
+      // Log the replacement
+      const log = s.replacements || [];
+      const updatedLog = [...log, {
+        id: uid(),
+        partId: part.id,
+        partName: part.name,
+        partPn: part.pn || "",
+        sys: part.sys,
+        carId: car.id,
+        carName: `${car.make} ${car.model} #${car.number}`,
+        usedAtReplacement: part.used,
+        interval: part.int,
+        date: new Date().toISOString(),
+        stockAfter: stock - 1,
+      }];
+      return { ...s, parts: updatedParts, cars: updatedCars, inventory: updatedInventory, replacements: updatedLog };
     });
-    notify("Part replaced", `${part.name} — wear counter reset` + (isEngine ? ", engEq reset" : isGearbox ? ", gbEq reset" : ""));
+    notify("Part replaced", `${part.name} — stock deducted, wear reset`);
   }
 
   return (
@@ -152,6 +172,7 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
                   <th>Part</th>
                   <th>Part No.</th>
                   <th>Supplier</th>
+                  <th>Stock</th>
                   <th>Used</th>
                   <th>Interval</th>
                   <th>Remaining</th>
@@ -166,6 +187,8 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
                   const rem = p.int - p.used;
                   const sug = getSuggested(p.name);
                   const isHighlighted = highlightId === p.id;
+                  const invItem = store.inventory.find((inv: any) => inv.pn && p.pn && inv.pn === p.pn);
+                  const stock = invItem ? invItem.rCar + invItem.mCar + invItem.van + invItem.pool : 0;
                   return (
                     <tr key={p.id} id={`part-${p.id}`} style={isHighlighted ? { background: "rgba(46,125,50,.1)", transition: "background 0.3s", boxShadow: "inset 0 0 0 2px rgba(46,125,50,.3)" } : {}}>
                       <td>
@@ -174,6 +197,17 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
                       </td>
                       <td className="tm" style={{ fontSize: 11 }}>{p.pn || "—"}</td>
                       <td style={{ fontSize: 12 }}>{p.sup || "—"}</td>
+                      <td>
+                        {p.pn ? (
+                          stock > 0 ? (
+                            <Badge tone="green">{stock} in stock</Badge>
+                          ) : (
+                            <Badge tone="red">No stock</Badge>
+                          )
+                        ) : (
+                          <span style={{ fontSize: 10, color: "var(--text3)" }}>—</span>
+                        )}
+                      </td>
                       <td className="tm">{p.used}</td>
                       <td>
                         <span className="tm">{p.int}</span>
@@ -196,9 +230,11 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
                       </td>
                       <td>
                         <div style={{ display: "flex", gap: 4 }}>
-                          <Button small onClick={() => replacePart(p.id)}>
-                            Replace
-                          </Button>
+                          {stock > 0 ? (
+                            <Button small onClick={() => replacePart(p.id)}>Replace</Button>
+                          ) : (
+                            <Button small disabled style={{ opacity: 0.4, cursor: "not-allowed" }}>No stock</Button>
+                          )}
                           <Button
                             small
                             className="btn-text"
@@ -251,6 +287,14 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
                       <span className="meta-val">{p.sup}</span>
                     </div>
                   )}
+                  {p.pn && (
+                    <div>
+                      <span className="meta-label">Stock: </span>
+                      <span className="meta-val" style={{ color: (() => { const invItem = store.inventory.find((inv: any) => inv.pn && p.pn && inv.pn === p.pn); const stock = invItem ? invItem.rCar + invItem.mCar + invItem.van + invItem.pool : 0; return stock > 0 ? "var(--green)" : "var(--red)"; })() }}>
+                        {(() => { const invItem = store.inventory.find((inv: any) => inv.pn && p.pn && inv.pn === p.pn); return invItem ? invItem.rCar + invItem.mCar + invItem.van + invItem.pool : 0; })()} units
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -279,9 +323,11 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
               </div>
 
               <div className="part-card-actions">
-                <Button small onClick={() => replacePart(p.id)}>
-                  Replace
-                </Button>
+                {(() => { const invItem = store.inventory.find((inv: any) => inv.pn && p.pn && inv.pn === p.pn); const stock = invItem ? invItem.rCar + invItem.mCar + invItem.van + invItem.pool : 0; return stock > 0 ? (
+                  <Button small onClick={() => replacePart(p.id)}>Replace</Button>
+                ) : (
+                  <Button small disabled style={{ opacity: 0.4, cursor: "not-allowed" }}>No stock</Button>
+                ); })()}
                 <Button
                   small
                   style={{ color: "var(--red)", border: "1px solid var(--border)", background: "none" }}
@@ -311,6 +357,43 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
             <Input label="Current Eq.km used" type="number" value={form.used} onChange={(v) => setField("used")(parseInt(v) || 0)} />
           </div>
         </Modal>
+      )}
+
+      {/* Replacement Log */}
+      {store.replacements && store.replacements.length > 0 && (
+        <Card style={{ marginTop: 16 }}>
+          <SectionHeader title="Replacement Log" right={<Badge tone="teal">{store.replacements.length} replacement{store.replacements.length !== 1 ? "s" : ""}</Badge>} />
+          <div className="tbl-wrap">
+            <table className="stack-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Part</th>
+                  <th>System</th>
+                  <th>Car</th>
+                  <th>Used at Replacement</th>
+                  <th>Interval</th>
+                  <th>Stock After</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...store.replacements].reverse().map((r: any) => (
+                  <tr key={r.id}>
+                    <td data-label="Date" className="tm" style={{ fontSize: 11 }}>{new Date(r.date).toLocaleDateString()}</td>
+                    <td data-label="Part" className="tb">{r.partName}</td>
+                    <td data-label="System"><Badge tone="gray">{r.sys}</Badge></td>
+                    <td data-label="Car" style={{ fontSize: 11 }}>{r.carName}</td>
+                    <td data-label="Used" className="tm">{r.usedAtReplacement} Eq.km</td>
+                    <td data-label="Interval" className="tm">{r.interval} Eq.km</td>
+                    <td data-label="Stock">
+                      <Badge tone={r.stockAfter > 0 ? "green" : "red"}>{r.stockAfter}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
     </div>
   );

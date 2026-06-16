@@ -5,6 +5,8 @@ import {
   Card,
   Input,
   Modal,
+  SectionHeader,
+  Select,
 } from "../components/ui";
 import { uid } from "../lib/stagetrack";
 import type { PageProps } from "./types";
@@ -13,6 +15,8 @@ export function InventoryPage({ store, updateStore, notify }: PageProps) {
   const inv = store.inventory;
   const [showAdd, setShowAdd] = useState(false);
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [stockTakeMode, setStockTakeMode] = useState(false);
   const [form, setForm] = useState({ name: "", pn: "", sup: "", rCar: 0, mCar: 0, van: 0, pool: 0, min: 1 });
 
   function add() {
@@ -31,7 +35,24 @@ export function InventoryPage({ store, updateStore, notify }: PageProps) {
     }));
   }
 
-  const shown = filter === "low" ? inv.filter((entry: any) => entry.rCar + entry.mCar + entry.van + entry.pool < entry.min) : inv;
+  function setStock(id: string, key: string, value: number) {
+    updateStore((current) => ({
+      ...current,
+      inventory: current.inventory.map((entry: any) => {
+        if (entry.id !== id) return entry;
+        return { ...entry, [key]: Math.max(0, value) };
+      }),
+    }));
+  }
+
+  function deleteItem(id: string) {
+    updateStore((current) => ({
+      ...current,
+      inventory: current.inventory.filter((entry: any) => entry.id !== id),
+    }));
+    notify("Item removed");
+  }
+
   const locations = [
     { key: "rCar", label: "Rally Car" },
     { key: "mCar", label: "Mgmt Car" },
@@ -39,18 +60,68 @@ export function InventoryPage({ store, updateStore, notify }: PageProps) {
     { key: "pool", label: "Pool" },
   ];
 
+  const filtered = inv.filter((entry: any) => {
+    if (filter === "low" && (entry.rCar + entry.mCar + entry.van + entry.pool) >= entry.min) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      return entry.name.toLowerCase().includes(q) || (entry.pn && entry.pn.toLowerCase().includes(q)) || (entry.sup && entry.sup.toLowerCase().includes(q));
+    }
+    return true;
+  });
+
+  const totalItems = inv.length;
+  const lowItems = inv.filter((e: any) => e.rCar + e.mCar + e.van + e.pool < e.min).length;
+  const totalStock = inv.reduce((sum: number, e: any) => sum + e.rCar + e.mCar + e.van + e.pool, 0);
+
   return (
     <div>
+      {/* Summary */}
+      <div className="g3 gap">
+        <Card style={{ textAlign: "center", padding: 14 }}>
+          <div style={{ fontSize: 9, color: "var(--text3)", textTransform: "uppercase", letterSpacing: 1 }}>Items</div>
+          <div style={{ fontFamily: "var(--fh)", fontSize: 24, color: "var(--text)" }}>{totalItems}</div>
+        </Card>
+        <Card style={{ textAlign: "center", padding: 14 }}>
+          <div style={{ fontSize: 9, color: "var(--text3)", textTransform: "uppercase", letterSpacing: 1 }}>Low Stock</div>
+          <div style={{ fontFamily: "var(--fh)", fontSize: 24, color: lowItems > 0 ? "var(--red)" : "var(--green)" }}>{lowItems}</div>
+        </Card>
+        <Card style={{ textAlign: "center", padding: 14 }}>
+          <div style={{ fontSize: 9, color: "var(--text3)", textTransform: "uppercase", letterSpacing: 1 }}>Total Units</div>
+          <div style={{ fontFamily: "var(--fh)", fontSize: 24, color: "var(--text)" }}>{totalStock}</div>
+        </Card>
+      </div>
+
       <div className="inventory-toolbar">
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span className="sh-title">Inventory</span>
+          <input
+            className="fi"
+            placeholder="Search parts..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ width: 180, height: 32, fontSize: 12, padding: "0 8px" }}
+          />
           <div className="tabs" style={{ margin: 0 }}>
             <div className={`tab ${filter === "all" ? "active" : ""}`} onClick={() => setFilter("all")}>All</div>
-            <div className={`tab ${filter === "low" ? "active" : ""}`} onClick={() => setFilter("low")}>Low Stock</div>
+            <div className={`tab ${filter === "low" ? "active" : ""}`} onClick={() => setFilter("low")}>Low Stock ({lowItems})</div>
           </div>
         </div>
-        <Button icon="plus" red onClick={() => setShowAdd(true)}>Add Item</Button>
+        <div style={{ display: "flex", gap: 6 }}>
+          <Button onClick={() => setStockTakeMode(!stockTakeMode)} style={stockTakeMode ? { background: "var(--amber)", color: "#fff", borderColor: "var(--amber)" } : {}}>
+            {stockTakeMode ? "Exit Stock Take" : "Stock Take"}
+          </Button>
+          <Button icon="plus" red onClick={() => setShowAdd(true)}>Add Item</Button>
+        </div>
       </div>
+
+      {stockTakeMode && (
+        <Card className="gap" style={{ borderLeft: "3px solid var(--amber)", background: "rgba(230,81,0,.03)" }}>
+          <div style={{ fontSize: 12, color: "var(--text2)", lineHeight: 1.6 }}>
+            <strong style={{ color: "var(--amber)" }}>Stock Take Mode</strong> — Enter actual counted quantities for each location. Changes are saved immediately.
+          </div>
+        </Card>
+      )}
+
       <Card>
         <div className="tbl-wrap">
           <table className="stack-table">
@@ -68,33 +139,59 @@ export function InventoryPage({ store, updateStore, notify }: PageProps) {
               </tr>
             </thead>
             <tbody>
-              {shown.map((entry: any) => {
+              {filtered.map((entry: any) => {
                 const total = entry.rCar + entry.mCar + entry.van + entry.pool;
                 const low = total < entry.min;
                 return (
-                  <tr key={entry.id}>
+                  <tr key={entry.id} style={low ? { background: "rgba(211,47,47,.03)" } : {}}>
                     <td data-label="Part" className="tb">{entry.name}</td>
                     <td data-label="Part No." className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
                     <td data-label="Supplier" style={{ fontSize: 12 }}>{entry.sup || "—"}</td>
                     {locations.map((location) => (
                       <td key={location.key} data-label={location.label} style={{ textAlign: "center" }}>
-                        <div className="inventory-stepper">
-                          <button onClick={() => adj(entry.id, location.key, -1)}>−</button>
-                          <span>{entry[location.key] || 0}</span>
-                          <button onClick={() => adj(entry.id, location.key, 1)}>+</button>
-                        </div>
+                        {stockTakeMode ? (
+                          <input
+                            type="number"
+                            className="fi"
+                            value={entry[location.key] || 0}
+                            onChange={(e) => setStock(entry.id, location.key, parseInt(e.target.value) || 0)}
+                            style={{ width: 50, height: 28, fontSize: 12, textAlign: "center", padding: "0 4px" }}
+                          />
+                        ) : (
+                          <div className="inventory-stepper">
+                            <button onClick={() => adj(entry.id, location.key, -1)}>−</button>
+                            <span>{entry[location.key] || 0}</span>
+                            <button onClick={() => adj(entry.id, location.key, 1)}>+</button>
+                          </div>
+                        )}
                       </td>
                     ))}
                     <td data-label="Total" className="tm tb" style={{ textAlign: "center", color: low ? "var(--red)" : "var(--text)" }}>{total}</td>
                     <td data-label="Min" className="tm" style={{ textAlign: "center", color: "var(--text3)" }}>{entry.min}</td>
-                    <td data-label="Status"><Badge tone={low ? "red" : "green"}>{low ? "ORDER" : "OK"}</Badge></td>
+                    <td data-label="Status">
+                      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                        <Badge tone={low ? "red" : "green"}>{low ? "ORDER" : "OK"}</Badge>
+                        <button
+                          className="icon-button"
+                          style={{ color: "var(--text3)", width: 18, height: 18, fontSize: 10 }}
+                          title="Remove"
+                          onClick={() => { if (confirm(`Remove "${entry.name}" from inventory?`)) deleteItem(entry.id); }}
+                        >×</button>
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
+        {filtered.length === 0 && (
+          <div style={{ padding: 24, textAlign: "center", fontSize: 12, color: "var(--text3)" }}>
+            {search ? `No items matching "${search}"` : "No inventory items"}
+          </div>
+        )}
       </Card>
+
       {showAdd ? (
         <Modal title="Add Inventory Item" onClose={() => setShowAdd(false)} onSave={add}>
           <Input label="Part name" value={form.name} onChange={(value) => setForm((prev: any) => ({ ...prev, name: value }))} />
