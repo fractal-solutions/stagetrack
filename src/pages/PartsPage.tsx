@@ -6,12 +6,13 @@ import {
   Input,
   LifeCell,
   Modal,
+  SectionHeader,
   Select,
 } from "../components/ui";
 import { lifeOf, uid } from "../lib/stagetrack";
 import type { PageProps } from "./types";
 
-export function PartsPage({ store, carId, setModal, updateStore, notify, highlightPartId, setHighlightPart }: PageProps) {
+export function PartsPage({ store, carId, setPage, setModal, updateStore, notify, highlightPartId, setHighlightPart, setRestockPart }: PageProps) {
   const car = store.cars.find((c: any) => c.id === carId) || store.cars[0];
   const parts = store.parts.filter((p: any) => p.carId === car.id);
   const failures = store.failures.filter((f: any) => f.carId === car.id);
@@ -233,7 +234,7 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
                           {stock > 0 ? (
                             <Button small onClick={() => replacePart(p.id)}>Replace</Button>
                           ) : (
-                            <Button small disabled style={{ opacity: 0.4, cursor: "not-allowed" }}>No stock</Button>
+                            <Button small onClick={() => { setRestockPart?.({ name: p.name, pn: p.pn || "", sup: p.sup || "" }); setPage("inventory"); }} style={{ color: "var(--amber)", border: "1px solid rgba(230,81,0,.3)", background: "none" }}>Restock</Button>
                           )}
                           <Button
                             small
@@ -326,7 +327,7 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
                 {(() => { const invItem = store.inventory.find((inv: any) => inv.pn && p.pn && inv.pn === p.pn); const stock = invItem ? invItem.rCar + invItem.mCar + invItem.van + invItem.pool : 0; return stock > 0 ? (
                   <Button small onClick={() => replacePart(p.id)}>Replace</Button>
                 ) : (
-                  <Button small disabled style={{ opacity: 0.4, cursor: "not-allowed" }}>No stock</Button>
+                  <Button small onClick={() => { setRestockPart?.({ name: p.name, pn: p.pn || "", sup: p.sup || "" }); setPage("inventory"); }} style={{ color: "var(--amber)", border: "1px solid rgba(230,81,0,.3)", background: "none" }}>Restock</Button>
                 ); })()}
                 <Button
                   small
@@ -360,9 +361,9 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
       )}
 
       {/* Replacement Log */}
-      {store.replacements && store.replacements.length > 0 && (
+      {((store as any).replacements || []).length > 0 && (
         <Card style={{ marginTop: 16 }}>
-          <SectionHeader title="Replacement Log" right={<Badge tone="teal">{store.replacements.length} replacement{store.replacements.length !== 1 ? "s" : ""}</Badge>} />
+          <SectionHeader title="Replacement Log" right={<Badge tone="teal">{((store as any).replacements || []).length} replacement{((store as any).replacements || []).length !== 1 ? "s" : ""}</Badge>} />
           <div className="tbl-wrap">
             <table className="stack-table">
               <thead>
@@ -377,7 +378,7 @@ export function PartsPage({ store, carId, setModal, updateStore, notify, highlig
                 </tr>
               </thead>
               <tbody>
-                {[...store.replacements].reverse().map((r: any) => (
+                {[...(store as any).replacements || []].reverse().map((r: any) => (
                   <tr key={r.id}>
                     <td data-label="Date" className="tm" style={{ fontSize: 11 }}>{new Date(r.date).toLocaleDateString()}</td>
                     <td data-label="Part" className="tb">{r.partName}</td>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Badge,
   Button,
@@ -11,13 +11,65 @@ import {
 import { uid } from "../lib/stagetrack";
 import type { PageProps } from "./types";
 
-export function InventoryPage({ store, updateStore, notify }: PageProps) {
+export function InventoryPage({ store, updateStore, notify, highlightPartId, setHighlightPart, restockPart, setRestockPart }: PageProps) {
   const inv = store.inventory;
   const [showAdd, setShowAdd] = useState(false);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [stockTakeMode, setStockTakeMode] = useState(false);
   const [form, setForm] = useState({ name: "", pn: "", sup: "", rCar: 0, mCar: 0, van: 0, pool: 0, min: 1 });
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+
+  // Handle highlight from parts restock
+  useEffect(() => {
+    if (!highlightPartId) return;
+    setSearch(highlightPartId);
+    const match = inv.find((e: any) =>
+      e.name.toLowerCase().includes(highlightPartId.toLowerCase()) ||
+      (e.pn && e.pn.toLowerCase().includes(highlightPartId.toLowerCase()))
+    );
+    if (match) {
+      setHighlightId(match.id);
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`inv-${match.id}`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      setTimeout(() => { setHighlightId(null); setHighlightPart?.(null); }, 3000);
+    } else {
+      setHighlightPart?.(null);
+    }
+  }, [highlightPartId]);
+
+  // Handle restock part — search match or open add modal pre-filled
+  useEffect(() => {
+    if (!restockPart) return;
+    const match = inv.find((e: any) =>
+      (restockPart.pn && e.pn && e.pn.toLowerCase() === restockPart.pn.toLowerCase()) ||
+      e.name.toLowerCase() === restockPart.name.toLowerCase()
+    );
+    if (match) {
+      // Found in inventory — search and highlight
+      setSearch(restockPart.pn || restockPart.name);
+      setHighlightId(match.id);
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`inv-${match.id}`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      setTimeout(() => { setHighlightId(null); setRestockPart?.(null); }, 3000);
+      notify("Found in inventory", `${match.name} — highlighted below`);
+    } else {
+      // Not found — open add modal pre-filled
+      setForm({
+        name: restockPart.name,
+        pn: restockPart.pn,
+        sup: restockPart.sup,
+        rCar: 0, mCar: 0, van: 0, pool: 0, min: 1,
+      });
+      setShowAdd(true);
+      notify("Not in inventory", `Adding "${restockPart.name}" to inventory`);
+    }
+    setRestockPart?.(null);
+  }, [restockPart]);
 
   function add() {
     updateStore((current) => ({ ...current, inventory: current.inventory.concat([{ ...form, id: uid(), tId: "t1" }]) }));
@@ -143,7 +195,7 @@ export function InventoryPage({ store, updateStore, notify }: PageProps) {
                 const total = entry.rCar + entry.mCar + entry.van + entry.pool;
                 const low = total < entry.min;
                 return (
-                  <tr key={entry.id} style={low ? { background: "rgba(211,47,47,.03)" } : {}}>
+                  <tr key={entry.id} id={`inv-${entry.id}`} style={highlightId === entry.id ? { background: "rgba(46,125,50,.1)", boxShadow: "inset 0 0 0 2px rgba(46,125,50,.3)" } : low ? { background: "rgba(211,47,47,.03)" } : {}}>
                     <td data-label="Part" className="tb">{entry.name}</td>
                     <td data-label="Part No." className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
                     <td data-label="Supplier" style={{ fontSize: 12 }}>{entry.sup || "—"}</td>

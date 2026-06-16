@@ -2540,4 +2540,355 @@ input.fi[type="number"]:hover::-webkit-outer-spin-button {
   }
 }
 
+/* ═══════════════════════════════════════════
+   MOBILE ENHANCEMENTS — PRODUCT FIT
+   ═══════════════════════════════════════════ */
 
+@media (max-width: 900px) {
+  /* Event Timer — compact */
+  .ev-timer-wrap {
+    padding: 16px 20px;
+  }
+
+  .ev-timer-display {
+    margin-bottom: 12px;
+  }
+
+  .ev-timer-value {
+    font-size: 38px;
+    letter-spacing: 2px;
+  }
+
+  .ev-timer-ms {
+    font-size: 11px;
+  }
+
+  .ev-timer-progress {
+    margin-bottom: 12px;
+  }
+
+  .ev-timer-controls {
+    gap: 6px;
+  }
+
+  .ev-timer-btn {
+    height: 36px;
+    padding: 0 18px;
+    font-size: 11px;
+  }
+
+  /* Event Stats — compact grid */
+  .ev-stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .ev-stat {
+    padding: 10px 8px;
+  }
+
+  .ev-stat-value {
+    font-size: 18px;
+  }
+
+  /* Event Header */
+  .ev-header {
+    padding: 14px 16px;
+  }
+
+  .ev-header-title {
+    font-size: 17px;
+  }
+
+  .ev-header-sub {
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  /* Event Itinerary */
+  .ev-itinerary-header {
+    padding: 10px 14px;
+  }
+
+  .ev-itinerary-title {
+    font-size: 13px;
+  }
+
+  .ev-stage {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .ev-stage-num {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
+  }
+
+  .ev-stage-name {
+    font-size: 12px;
+  }
+
+  .ev-stage-meta {
+    gap: 4px;
+  }
+
+  .ev-stage-km {
+    font-size: 11px;
+  }
+
+  .ev-stage-time {
+    min-width: 60px;
+  }
+
+  .ev-stage-time-val {
+    font-size: 12px;
+  }
+
+  .ev-stage-time-event {
+    font-size: 9px;
+  }
+
+  .ev-stage-actions .btn {
+    padding: 2px 6px;
+    font-size: 10px;
+    height: 22px;
+  }
+
+  /* Dashboard — compact cards */
+  .g5 {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+  }
+
+  .stat {
+    padding: 10px 8px;
+  }
+
+  .stat-val {
+    font-size: 20px;
+  }
+
+  .stat-sub {
+    font-size: 10px;
+    margin-top: 2px;
+  }
+
+  .g2 {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  /* Fuel Planner — compact stat cards */
+  .fuel-stats {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+  }
+
+  /* Inventory — compact */
+  .inventory-stepper button {
+    width: 22px;
+    height: 22px;
+    font-size: 14px;
+  }
+
+  .inventory-stepper span {
+    min-width: 20px;
+    font-size: 11px;
+  }
+
+  /* Tables — tighter on mobile */
+  .stack-table td {
+    padding: 6px 0;
+  }
+
+  /* Topbar — compact */
+  .topbar {
+    padding: 8px 12px;
+    min-height: auto;
+    gap: 6px;
+  }
+
+  .topbar-title {
+    font-size: 15px;
+  }
+
+  .topbar-timer {
+    padding: 3px 8px !important;
+    gap: 6px !important;
+  }
+
+  .topbar-timer .timer-value {
+    font-size: 14px !important;
+  }
+
+  /* Cards — tighter padding */
+  .card {
+    padding: 12px;
+  }
+
+  .card-sm {
+    padding: 8px 10px;
+  }
+
+  /* Content padding */
+  .content {
+    padding: 12px;
+  }
+
+  /* Bottom nav — compact */
+  .bottom-nav {
+    height: calc(52px + env(safe-area-inset-bottom));
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom)) 8px;
+  }
+
+  .bottom-nav-label {
+    font-size: 9px;
+  }
+
+  .bottom-nav-icon-wrapper svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 260px;
+    min-width: 260px;
+  }
+
+  /* Modals */
+  .modal {
+    padding: 16px;
+    border-radius: 12px;
+    margin: 12px;
+  }
+
+  .modal-title {
+    font-size: 18px;
+    margin-bottom: 14px;
+  }
+
+  /* Forms */
+  .fg2 {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .rg {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .rp {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  /* Section Headers */
+  .sh {
+    margin-bottom: 10px;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sh-title {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 640px) {
+  .g5 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .ev-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ev-timer-value {
+    font-size: 32px;
+  }
+
+  .ev-timer-wrap {
+    padding: 14px 16px;
+    border-radius: 12px;
+  }
+
+  .ev-stage-num {
+    display: none;
+  }
+
+  .ev-stage {
+    flex-wrap: wrap;
+  }
+
+  .ev-stage-info {
+    flex: 1 1 100%;
+  }
+
+  .ev-stage-actions {
+    position: absolute;
+    right: 10px;
+    top: 6px;
+  }
+
+  .ev-header-title {
+    font-size: 15px;
+  }
+
+  .stat {
+    padding: 8px 6px;
+  }
+
+  .stat-val {
+    font-size: 18px;
+  }
+
+  .stat-label {
+    font-size: 8px;
+    margin-bottom: 4px;
+  }
+
+  .bottom-nav {
+    height: calc(48px + env(safe-area-inset-bottom));
+  }
+
+  .modal {
+    padding: 14px;
+    margin: 8px;
+    max-height: 85vh;
+  }
+
+  .stack-table tr {
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  .stack-table td::before {
+    font-size: 9px;
+  }
+
+  .stack-table td > * {
+    font-size: 11px;
+  }
+
+  /* Cars Page — compact cards */
+  .g2 .card {
+    padding: 10px;
+  }
+
+  .car-card-title {
+    font-size: 18px !important;
+    letter-spacing: 0.5px !important;
+  }
+
+  .car-card-sub {
+    font-size: 11px !important;
+  }
+
+  .car-card-info {
+    font-size: 11px !important;
+    line-height: 1.6 !important;
+  }
+}

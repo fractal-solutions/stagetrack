@@ -313,35 +313,35 @@ export function CarsPage({ store, carId, setCarId, notify, updateStore }: PagePr
           const active = entry.id === carId;
           return (
             <Card key={entry.id} style={{ borderColor: active ? "var(--red)" : "var(--border)", background: active ? "rgba(211,47,47,.04)" : "var(--bg2)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
                 <div>
-                  <div style={{ fontFamily: "var(--fh)", fontSize: 24, letterSpacing: 1 }}>
+                  <div className="car-card-title" style={{ fontFamily: "var(--fh)", fontSize: 22, letterSpacing: 1 }}>
                     {entry.make} {entry.model}
                   </div>
-                  <div style={{ fontSize: 12, color: "var(--text3)" }}>
+                  <div className="car-card-sub" style={{ fontSize: 12, color: "var(--text3)" }}>
                     {entry.cls} · Car #{entry.number} · {entry.year}
                   </div>
                 </div>
-                <div style={{ display: "flex", gap: 6 }}>
+                <div style={{ display: "flex", gap: 4 }}>
                   {active ? <Badge tone="green">ACTIVE</Badge> : <Button small onClick={() => setCarId(entry.id)}>Set Active</Button>}
                   <Button small icon="edit" onClick={() => startEdit(entry)} />
                 </div>
               </div>
-              <div className="g3" style={{ gap: 8, marginBottom: 12 }}>
+              <div className="g3" style={{ gap: 6, marginBottom: 10 }}>
                 <CardSmall>
-                  <div className="stat-label">Engine Eq.km</div>
-                  <div style={{ fontFamily: "var(--fh)", fontSize: 18 }}>{(entry.engEq || 0).toLocaleString()}</div>
+                  <div className="stat-label">Eng Eq.km</div>
+                  <div style={{ fontFamily: "var(--fh)", fontSize: 16 }}>{(entry.engEq || 0).toLocaleString()}</div>
                 </CardSmall>
                 <CardSmall>
-                  <div className="stat-label">Gearbox Eq.km</div>
-                  <div style={{ fontFamily: "var(--fh)", fontSize: 18 }}>{(entry.gbEq || 0).toLocaleString()}</div>
+                  <div className="stat-label">Gb Eq.km</div>
+                  <div style={{ fontFamily: "var(--fh)", fontSize: 16 }}>{(entry.gbEq || 0).toLocaleString()}</div>
                 </CardSmall>
                 <CardSmall>
-                  <div className="stat-label">Engine Hours</div>
-                  <div style={{ fontFamily: "var(--fh)", fontSize: 18 }}>{(entry.engHr || 0).toLocaleString()}</div>
+                  <div className="stat-label">Eng Hours</div>
+                  <div style={{ fontFamily: "var(--fh)", fontSize: 16 }}>{(entry.engHr || 0).toLocaleString()}</div>
                 </CardSmall>
               </div>
-              <div style={{ fontSize: 12, color: "var(--text3)", lineHeight: 1.9 }}>
+              <div className="car-card-info" style={{ fontSize: 12, color: "var(--text3)", lineHeight: 1.7 }}>
                 {entry.engine ? (
                   <>
                     <span style={{ color: "var(--text2)" }}>Engine: </span>

@@ -8,6 +8,10 @@ const THEME_PREVIEWS: Record<ThemeId, { bg: string; fg: string; accent: string }
   dark: { bg: "#1a1d24", fg: "#e8eaef", accent: "#d32f2f" },
   midnight: { bg: "#111827", fg: "#f1f5f9", accent: "#d32f2f" },
   rally: { bg: "#1a1a1a", fg: "#f5f5f5", accent: "#d32f2f" },
+  forest: { bg: "#142618", fg: "#d4e8d8", accent: "#2e7d32" },
+  gravel: { bg: "#362f28", fg: "#e8ddd0", accent: "#c8956a" },
+  tarmac: { bg: "#22262e", fg: "#e2e6ed", accent: "#5b8def" },
+  snow: { bg: "#e8edf4", fg: "#1a2332", accent: "#2563eb" },
 };
 
 export function SettingsPage({ store, updateStore, notify }: PageProps) {

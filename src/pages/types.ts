@@ -8,4 +8,6 @@ export type PageProps = {
   notify: (title: string, sub?: string, type?: "ok" | "err") => void;
   highlightPartId?: string | null;
   setHighlightPart?: (id: string | null) => void;
+  restockPart?: { name: string; pn: string; sup: string } | null;
+  setRestockPart?: (part: { name: string; pn: string; sup: string } | null) => void;
 };

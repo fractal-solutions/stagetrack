@@ -154,13 +154,21 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
 
   return (
     <div>
-      {/* Summary stats */}
-      <div className="g5 gap">
-        <StatCard label="SS Rate" value={`${ssRate} L/100`} color="var(--red)" size={20} />
-        <StatCard label="Liaison Rate" value={`${liRate} L/100`} color="var(--blue)" size={20} />
-        <StatCard label="Total Fuel" value={`${total}L`} color="var(--amber)" size={20} sub={`SS: ${ssTotal}L · Liaison: ${liTotal}L`} />
-        <StatCard label="Tank" value={`${tank}L`} color="var(--text)" size={20} sub={refuels.length > 0 ? `+${Math.round(totalAdded)}L refueled` : undefined} />
-        <StatCard label="Stops Needed" value={`${Math.max(0, Math.ceil(total / tank) - 1)}`} color="var(--teal)" size={20} />
+      {/* Summary stats — compact */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))", gap: 6, marginBottom: 12 }}>
+        {[
+          { label: "SS Rate", value: `${ssRate}`, sub: "L/100", color: "var(--red)" },
+          { label: "Liaison", value: `${liRate}`, sub: "L/100", color: "var(--blue)" },
+          { label: "Total", value: `${total}L`, sub: `SS:${ssTotal} · Li:${liTotal}`, color: "var(--amber)" },
+          { label: "Tank", value: `${tank}L`, sub: refuels.length > 0 ? `+${Math.round(totalAdded)}L` : "capacity", color: "var(--text)" },
+          { label: "Stops", value: `${Math.max(0, Math.ceil(total / tank) - 1)}`, sub: "needed", color: "var(--teal)" },
+        ].map(({ label, value, sub, color }) => (
+          <div key={label} style={{ background: "var(--bg2)", border: "1px solid var(--border)", borderRadius: 6, padding: "8px 10px", textAlign: "center" }}>
+            <div style={{ fontSize: 8, color: "var(--text3)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 2 }}>{label}</div>
+            <div style={{ fontFamily: "var(--fh)", fontSize: 18, color, lineHeight: 1 }}>{value}</div>
+            <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 2 }}>{sub}</div>
+          </div>
+        ))}
       </div>
 
       {/* Live Status Card — always show when there's an event */}

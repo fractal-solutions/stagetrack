@@ -260,6 +260,7 @@ export function App() {
   const [modal, setModal] = useState<ModalState>(null);
   const [toast, setToast] = useState<ToastState>(null);
   const [highlightPartId, setHighlightPartId] = useState<string | null>(null);
+  const [restockPart, setRestockPart] = useState<{ name: string; pn: string; sup: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -333,7 +334,7 @@ export function App() {
     );
   }
 
-  const pageProps: PageProps = { store, carId, setCarId, setPage: setPage as (value: string) => void, setModal, updateStore, notify, highlightPartId, setHighlightPart: setHighlightPartId };
+  const pageProps: PageProps = { store, carId, setCarId, setPage: setPage as (value: string) => void, setModal, updateStore, notify, highlightPartId, setHighlightPart: setHighlightPartId, restockPart, setRestockPart };
 
   const renderedPage: Record<PageId, JSX.Element> = {
     dashboard: <DashboardPage {...pageProps} />,

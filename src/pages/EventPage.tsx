@@ -198,6 +198,30 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
     syncTimer({ timerMode: false, timerRunning: false, timerStartedAt: null, timerElapsed: 0 });
   }
 
+  function finishEvent() {
+    // Pause timer if running
+    if (timerRunning && timerStartedAt !== null) {
+      const elapsed = Date.now() - timerStartedAt;
+      setTimerElapsed(elapsed);
+      setTimerRunning(false);
+      setTimerNow(Date.now());
+      syncTimer({
+        timerMode: true,
+        timerRunning: false,
+        timerStartedAt: null,
+        timerElapsed: elapsed,
+        status: "completed",
+        completedAt: new Date().toISOString(),
+      });
+    } else {
+      syncTimer({
+        status: "completed",
+        completedAt: new Date().toISOString(),
+      });
+    }
+    notify("🏁 Event finished!", `${event?.name} — completed`);
+  }
+
   function handleStageLog(stage: any) {
     if (timerMode && timerValue > 0) { logStageTime(stage, Math.round(timerValue)); return; }
     setLogId(stage.id); setTInput("");
@@ -291,6 +315,14 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
               )}
               {timerMode && (
                 <button className="ev-timer-btn ev-timer-btn-reset" onClick={resetTimer}>Reset</button>
+              )}
+              {timerMode && event?.status !== "completed" && (
+                <button className="ev-timer-btn" onClick={finishEvent} style={{ background: "var(--text)", color: "var(--bg2)", border: "1px solid var(--border2)" }}>
+                  🏁 Finish
+                </button>
+              )}
+              {event?.status === "completed" && (
+                <Badge tone="green" style={{ fontSize: 11, padding: "4px 10px" }}>🏁 COMPLETED</Badge>
               )}
             </div>
           </div>

@@ -34,11 +34,28 @@ export function ConsumablesPage({ store, carId, updateStore, notify }: PageProps
   }
 
   function markServiced(entry: any) {
-    updateStore((current) => ({
-      ...current,
-      consumables: current.consumables.map((item: any) => (item.id === entry.id ? { ...item, lastEq: car.totalEq } : item)),
-    }));
-    notify("Service recorded", entry.name);
+    // Check inventory stock
+    const invItem = store.inventory.find((inv: any) => inv.pn && entry.pn && inv.pn === entry.pn);
+    const stock = invItem ? invItem.rCar + invItem.mCar + invItem.van + invItem.pool : 0;
+
+    updateStore((current) => {
+      const updatedConsumables = current.consumables.map((item: any) =>
+        item.id === entry.id ? { ...item, lastEq: car.totalEq } : item
+      );
+      // Deduct from inventory if stock available
+      let updatedInventory = current.inventory;
+      if (stock > 0 && invItem) {
+        updatedInventory = current.inventory.map((inv: any) => {
+          if (inv.id !== invItem.id) return inv;
+          if (inv.rCar > 0) return { ...inv, rCar: inv.rCar - 1 };
+          if (inv.mCar > 0) return { ...inv, mCar: inv.mCar - 1 };
+          if (inv.van > 0) return { ...inv, van: inv.van - 1 };
+          return { ...inv, pool: inv.pool - 1 };
+        });
+      }
+      return { ...current, consumables: updatedConsumables, inventory: updatedInventory };
+    });
+    notify("Service recorded", stock > 0 ? `${entry.name} — 1 unit deducted from stock` : `${entry.name} — no stock to deduct`);
   }
 
   const catOpts = ["Engine Oil", "Gearbox Oil", "Diff Oil", "Brake Fluid", "Clutch Fluid", "Coolant", "Power Steering", "Air Filter", "Grease", "Other"];
@@ -94,6 +111,15 @@ export function ConsumablesPage({ store, carId, updateStore, notify }: PageProps
                     <td data-label="Stock">
                       {entry.stockL}L <span style={{ color: "var(--text3)", fontSize: 10 }}>/ {entry.minL}L</span>
                       {stockLow ? <Badge tone="red">LOW</Badge> : null}
+                      {entry.pn && (() => {
+                        const invItem = store.inventory.find((inv: any) => inv.pn && inv.pn === entry.pn);
+                        const invStock = invItem ? invItem.rCar + invItem.mCar + invItem.van + invItem.pool : 0;
+                        return invStock > 0 ? (
+                          <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 2 }}>Inv: {invStock} units</div>
+                        ) : entry.pn ? (
+                          <div style={{ fontSize: 10, color: "var(--red)", marginTop: 2 }}>No inv. stock</div>
+                        ) : null;
+                      })()}
                     </td>
                     <td data-label="Status"><Badge tone={tone === "crit" ? "red" : tone === "warn" ? "amber" : "green"}>{tone === "crit" ? "OVERDUE" : tone === "warn" ? "DUE SOON" : "OK"}</Badge></td>
                     <td data-label="Actions">
