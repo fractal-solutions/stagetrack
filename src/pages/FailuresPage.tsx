@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Badge,
   Button,
@@ -16,7 +16,21 @@ export function FailuresPage({ store, carId, updateStore, notify }: PageProps) {
   const failures = store.failures.filter((entry: any) => entry.carId === car.id);
   const parts = store.parts.filter((entry: any) => entry.carId === car.id);
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ part: "", mode: "wear", stage: "", eq: car.totalEq, notes: "" });
+
+  const activeEvent = store.events.find((e: any) => e.carId === carId && e.status === "active");
+  const activeStages = activeEvent
+    ? store.stages.filter((s: any) => s.evId === activeEvent.id && !s.cancelled && s.type === "ss").sort((a: any, b: any) => a.ord - b.ord)
+    : [];
+  const lastLogged = [...activeStages].reverse().find((s: any) => s.ms !== null && s.ms !== undefined);
+  const nextStage = activeStages.find((s: any) => s.ms === null || s.ms === undefined);
+  const currentStageName = lastLogged ? `${lastLogged.tc} — ${lastLogged.name}` : nextStage ? `${nextStage.tc} — ${nextStage.name}` : "";
+
+  const defaultForm = { part: "", mode: "wear", stage: currentStageName, eq: car.totalEq ?? 0, notes: "" };
+  const [form, setForm] = useState(defaultForm);
+
+  useEffect(() => {
+    setForm({ part: "", mode: "wear", stage: currentStageName, eq: car.totalEq ?? 0, notes: "" });
+  }, [carId]);
 
   function add() {
     updateStore((current) => ({
@@ -41,7 +55,7 @@ export function FailuresPage({ store, carId, updateStore, notify }: PageProps) {
 
   return (
     <div>
-      <SectionHeader gap title={`${failures.length} failure records`} right={<Button icon="plus" red onClick={() => setShowAdd(true)}>Log Failure</Button>} />
+      <SectionHeader gap title={`${failures.length} failure records`} right={<Button icon="plus" red onClick={() => { setForm({ part: "", mode: "wear", stage: currentStageName, eq: car.totalEq ?? 0, notes: "" }); setShowAdd(true); }}>Log Failure</Button>} />
       <Card className="gap">
         <div className="tbl-wrap">
           <table className="stack-table">

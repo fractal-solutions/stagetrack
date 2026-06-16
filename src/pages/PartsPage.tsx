@@ -54,11 +54,34 @@ export function PartsPage({ store, carId, setModal, updateStore, notify }: PageP
   }
 
   function replacePart(id: string) {
-    updateStore((s) => ({
-      ...s,
-      parts: s.parts.map((p: any) => (p.id === id ? { ...p, used: 0 } : p)),
-    }));
-    notify("Part replaced", "Wear counter reset");
+    const part = parts.find((p: any) => p.id === id);
+    if (!part) return;
+
+    const isEngine = part.sys === "Engine";
+    const isGearbox = part.sys === "Gearbox";
+
+    updateStore((s) => {
+      const updatedParts = s.parts.map((p: any) => (p.id === id ? { ...p, used: 0 } : p));
+      const updatedCars = s.cars.map((c: any) => {
+        if (c.id !== car.id) return c;
+        return {
+          ...c,
+          engEq: isEngine ? 0 : c.engEq,
+          gbEq: isGearbox ? 0 : c.gbEq,
+        };
+      });
+      const updatedInventory = s.inventory.map((inv: any) => {
+        if (inv.pn && part.pn && inv.pn === part.pn && inv.rCar + inv.van + inv.pool > 0) {
+          const deductAmount = Math.min(1, inv.rCar + inv.van + inv.pool);
+          if (inv.rCar >= deductAmount) return { ...inv, rCar: inv.rCar - deductAmount };
+          if (inv.van >= deductAmount) return { ...inv, van: inv.van - deductAmount };
+          return { ...inv, pool: inv.pool - deductAmount };
+        }
+        return inv;
+      });
+      return { ...s, parts: updatedParts, cars: updatedCars, inventory: updatedInventory };
+    });
+    notify("Part replaced", `${part.name} — wear counter reset` + (isEngine ? ", engEq reset" : isGearbox ? ", gbEq reset" : ""));
   }
 
   return (

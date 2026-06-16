@@ -327,6 +327,7 @@ export function App() {
         <FailureModal
           data={modal.data}
           carId={carId}
+          store={store}
           onClose={() => setModal(null)}
           updateStore={updateStore}
           notify={notify}

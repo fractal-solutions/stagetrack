@@ -152,6 +152,7 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
 
     const previousMs = previousCompletedStage?.ms || 0;
     const stageDuration = ms - previousMs;
+    const stageEq = stage.eq || 0;
 
     updateStore((current) => ({
       ...current,
@@ -159,6 +160,9 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
         entry.id === stage.id
           ? { ...entry, ms, stageDuration, completedAt: new Date().toISOString() }
           : entry
+      ),
+      cars: current.cars.map((c: any) =>
+        c.id === car.id ? { ...c, totalEq: (c.totalEq || 0) + stageEq } : c
       ),
     }));
     setLogId(null);
@@ -227,6 +231,7 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
 
     const previousMs = previousCompletedStage?.ms || 0;
     const stageDuration = ms - previousMs;
+    const stageEq = stage.eq || 0;
 
     updateStore((current) => ({
       ...current,
@@ -234,6 +239,9 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
         entry.id === stage.id
           ? { ...entry, ms, stageDuration, completedAt: new Date().toISOString() }
           : entry
+      ),
+      cars: current.cars.map((c: any) =>
+        c.id === car.id ? { ...c, totalEq: (c.totalEq || 0) + stageEq } : c
       ),
     }));
 
@@ -446,7 +454,7 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
           return (
             <Modal
               title="Log Stage Time"
-              onClose={() => setLogId(null)}
+              onClose={() => { setLogId(null); setTInput(""); }}
               onSave={() => {
                 if (currentStage) logTime(currentStage);
               }}
@@ -470,13 +478,25 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
-                <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
-                  <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 6 }}>EVENT TIMER</div>
-                  <div style={{ fontFamily: "var(--fh)", fontSize: 24, color: "var(--amber)", fontWeight: 600 }}>
-                    {tInput || "—"}
+                {timerMode && timerValue > 0 ? (
+                  <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
+                    <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 6 }}>EVENT TIMER</div>
+                    <div style={{ fontFamily: "var(--fh)", fontSize: 24, color: "var(--amber)", fontWeight: 600 }}>
+                      {fmtTime(timerValue)}
+                    </div>
+                    <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 4 }}>Tap "Use Timer" to capture</div>
+                    <Button small red onClick={() => { if (currentStage) { logStageTime(currentStage, Math.round(timerValue), "timer"); setLogId(null); setTInput(""); } }} style={{ marginTop: 8, width: "100%" }}>
+                      Use Timer ({fmtTime(timerValue)})
+                    </Button>
                   </div>
-                  <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 4 }}>Overall elapsed time</div>
-                </div>
+                ) : (
+                  <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
+                    <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 6 }}>MANUAL ENTRY</div>
+                    <div style={{ fontSize: 12, color: "var(--text2)", lineHeight: 1.5 }}>
+                      Enter the event elapsed time below.
+                    </div>
+                  </div>
+                )}
                 <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
                   <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 6 }}>STAGE TIME</div>
                   <div style={{ fontFamily: "var(--fh)", fontSize: 24, color: "var(--green)", fontWeight: 600 }}>
@@ -486,11 +506,8 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
                 </div>
               </div>
 
-              <div style={{ fontSize: 12, color: "var(--text3)", marginBottom: 12, lineHeight: 1.5 }}>
-                <strong>Or use manual time entry:</strong>
-              </div>
               <Input
-                label="Stage Time (MM:SS)"
+                label="Event Elapsed Time (MM:SS)"
                 placeholder="5:30"
                 value={tInput}
                 onChange={setTInput}

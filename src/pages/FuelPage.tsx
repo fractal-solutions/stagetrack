@@ -31,37 +31,36 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
   const liRate = car.lL100 || 22;
   const tank = car.tank || 80;
 
-  // Get refuel history for this event
-  const refuels = (activeEvent.refuels || []).sort((a: any, b: any) => new Date(b.at).getTime() - new Date(a.at).getTime());
+  // Get refuel history for this event (chronological order)
+  const refuels = (activeEvent.refuels || []).sort((a: any, b: any) => new Date(a.at).getTime() - new Date(b.at).getTime());
 
   let run = 0;
   let consumedRun = 0;
-  let fuelLevel = tank; // Start with full tank
-
-  // Apply refuels to current fuel level
-  for (const refuel of refuels) {
-    fuelLevel = refuel.type === "full" ? tank : Math.min(tank, (fuelLevel || 0) + refuel.amount);
-  }
+  let cumulativeConsumed = 0;
 
   const sections = stages.map((stage: any) => {
     const litres = stage.type === "ss" ? (stage.km * ssRate) / 100 : (stage.km * liRate) / 100;
     run += litres;
-
-    // Calculate consumed fuel for completed stages
     const consumed = stage.ms ? litres : 0;
+    cumulativeConsumed += consumed;
     consumedRun += consumed;
-
     return {
       ...stage,
       L: Math.round(litres * 10) / 10,
       run: Math.round(run * 10) / 10,
       consumedL: Math.round(consumed * 10) / 10,
-      consumedRun: Math.round(consumedRun * 10) / 10,
+      consumedRun: Math.round(cumulativeConsumed * 10) / 10,
     };
   });
 
   const total = Math.round(run * 10) / 10;
   const totalConsumed = Math.round(consumedRun * 10) / 10;
+
+  // Compute fuel level: start full, apply all refuels chronologically, subtract consumed
+  let fuelLevel = tank;
+  for (const ref of refuels) {
+    fuelLevel = ref.type === "full" ? tank : Math.min(tank, fuelLevel + ref.amount);
+  }
   const remainingFuel = Math.round((fuelLevel - totalConsumed) * 10) / 10;
 
   function logRefuel() {
