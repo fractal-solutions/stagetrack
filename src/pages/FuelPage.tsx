@@ -19,56 +19,77 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
   const events = store.events.filter((entry: any) => entry.carId === car.id);
   const activeEvent = events.find((entry: any) => entry.status === "active") || events[0];
   const [showRefuel, setShowRefuel] = useState(false);
-  const [refuelType, setRefuelType] = useState<"full" | "custom" | any>("full");
+  const [refuelType, setRefuelType] = useState<"full" | "custom">("full");
   const [customAmount, setCustomAmount] = useState("");
 
   if (!activeEvent) {
     return <EmptyState icon="⛽" title="No active event" />;
   }
 
-  const stages = store.stages.filter((entry: any) => entry.evId === activeEvent.id && !entry.cancelled && entry.km > 0).sort((a: any, b: any) => a.ord - b.ord);
+  const stages = store.stages
+    .filter((entry: any) => entry.evId === activeEvent.id && entry.km > 0)
+    .sort((a: any, b: any) => a.ord - b.ord);
+
   const ssRate = car.ssL100 || 50;
   const liRate = car.lL100 || 22;
   const tank = car.tank || 80;
 
-  // Get refuel history for this event (chronological order)
   const refuels = (activeEvent.refuels || []).sort((a: any, b: any) => new Date(a.at).getTime() - new Date(b.at).getTime());
 
-  let run = 0;
-  let consumedRun = 0;
+  // Total fuel added via refuels
+  const totalRefueled = refuels.reduce((sum: number, r: any) => {
+    if (r.type === "full") return sum + tank; // full refuel means tank was emptied to 0, then filled to tank
+    return sum + r.amount;
+  }, 0);
+
+  // Compute per-stage fuel consumption
+  let cumulativeL = 0;
   let cumulativeConsumed = 0;
 
   const sections = stages.map((stage: any) => {
     const litres = stage.type === "ss" ? (stage.km * ssRate) / 100 : (stage.km * liRate) / 100;
-    run += litres;
-    const consumed = stage.ms ? litres : 0;
+    cumulativeL += litres;
+
+    const isCompleted = stage.ms != null && !stage.cancelled;
+    const consumed = isCompleted ? litres : 0;
     cumulativeConsumed += consumed;
-    consumedRun += consumed;
+
+    // Remaining = initial tank + all refueled - consumed so far
+    const remaining = Math.round((tank + totalRefueled - cumulativeConsumed) * 10) / 10;
+
     return {
       ...stage,
       L: Math.round(litres * 10) / 10,
-      run: Math.round(run * 10) / 10,
+      run: Math.round(cumulativeL * 10) / 10,
       consumedL: Math.round(consumed * 10) / 10,
       consumedRun: Math.round(cumulativeConsumed * 10) / 10,
+      remaining,
+      isCompleted,
+      isOverTank: cumulativeL > tank + totalRefueled,
     };
   });
 
-  const total = Math.round(run * 10) / 10;
-  const totalConsumed = Math.round(consumedRun * 10) / 10;
-
-  // Compute fuel level: start full, apply all refuels chronologically, subtract consumed
-  let fuelLevel = tank;
-  for (const ref of refuels) {
-    fuelLevel = ref.type === "full" ? tank : Math.min(tank, fuelLevel + ref.amount);
-  }
-  const remainingFuel = Math.round((fuelLevel - totalConsumed) * 10) / 10;
+  const total = Math.round(cumulativeL * 10) / 10;
+  const totalConsumed = Math.round(cumulativeConsumed * 10) / 10;
+  const remainingFuel = Math.round((tank + totalRefueled - totalConsumed) * 10) / 10;
+  const ssTotal = Math.round(sections.filter((s: any) => s.type === "ss").reduce((sum: number, s: any) => sum + s.L, 0) * 10) / 10;
+  const liTotal = Math.round(sections.filter((s: any) => s.type !== "ss").reduce((sum: number, s: any) => sum + s.L, 0) * 10) / 10;
+  const maxL = Math.max(...sections.map((s: any) => s.L));
+  const completedStages = sections.filter((s: any) => s.isCompleted).length;
+  const totalStages = sections.length;
+  const progressPct = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
+  const totalAvailable = tank + totalRefueled;
 
   function logRefuel() {
     if (refuelType === "custom" && (!customAmount || parseFloat(customAmount) <= 0)) {
       notify("Invalid amount", "Enter a valid fuel amount", "err");
       return;
     }
-    const amount = refuelType === "full" ? tank : parseFloat(customAmount) || 0;
+    const rawAmount = refuelType === "full" ? tank : parseFloat(customAmount) || 0;
+    const amount = Math.min(rawAmount, tank);
+    if (refuelType === "custom" && rawAmount > tank) {
+      notify("Capped at tank size", `Amount reduced from ${rawAmount}L to ${tank}L (tank capacity)`, "err");
+    }
     updateStore((current) => ({
       ...current,
       events: current.events.map((entry: any) =>
@@ -85,148 +106,197 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
     setShowRefuel(false);
     setRefuelType("full");
     setCustomAmount("");
-    notify("Refuel logged", `${refuelType === "full" ? "Filled to full" : `Added ${customAmount}L`}`);
+    notify("Refuel logged", refuelType === "full" ? `Filled to ${tank}L` : `Added ${amount}L`);
   }
-  const ssTotal = Math.round(sections.filter((stage: any) => stage.type === "ss").reduce((sum: number, stage: any) => sum + stage.L, 0) * 10) / 10;
-  const liTotal = Math.round(sections.filter((stage: any) => stage.type !== "ss").reduce((sum: number, stage: any) => sum + stage.L, 0) * 10) / 10;
-  const maxL = Math.max(...sections.map((stage: any) => stage.L));
-  const completedStages = sections.filter((stage: any) => stage.ms).length;
-  const totalStages = sections.length;
-  const progressPct = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
+
+  function removeRefuel(refuelId: string) {
+    updateStore((current) => ({
+      ...current,
+      events: current.events.map((entry: any) =>
+        entry.id === activeEvent.id
+          ? { ...entry, refuels: (entry.refuels || []).filter((r: any) => r.id !== refuelId) }
+          : entry
+      ),
+    }));
+    notify("Refuel removed");
+  }
 
   return (
     <div>
+      {/* Summary stats */}
       <div className="g5 gap">
         <StatCard label="SS Rate" value={`${ssRate} L/100`} color="var(--red)" size={20} />
         <StatCard label="Liaison Rate" value={`${liRate} L/100`} color="var(--blue)" size={20} />
-        <StatCard label="Total Fuel" value={`${total}L`} color="var(--amber)" size={20} sub={`SS: ${ssTotal}L  Liaison: ${liTotal}L`} />
-        <StatCard label="Tank Size" value={`${tank}L`} color="var(--text)" size={20} />
-        <StatCard label="Refuel Stops" value={Math.max(0, Math.ceil(total / tank) - 1)} color="var(--teal)" size={20} />
+        <StatCard label="Total Fuel" value={`${total}L`} color="var(--amber)" size={20} sub={`SS: ${ssTotal}L · Liaison: ${liTotal}L`} />
+        <StatCard label="Tank" value={`${tank}L`} color="var(--text)" size={20} sub={refuels.length > 0 ? `+${totalRefueled}L refueled` : undefined} />
+        <StatCard label="Stops Needed" value={`${Math.max(0, Math.ceil(total / tank) - 1)}`} color="var(--teal)" size={20} />
       </div>
 
-      {completedStages > 0 && (
-        <Card className="gap">
-          <SectionHeader title={`Event Progress — ${completedStages}/${totalStages} stages`} />
-          {refuels.length > 0 && (
-            <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12, marginBottom: 16 }}>
-              <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 8 }}>REFUEL HISTORY</div>
-              {refuels.map((refuel: any) => (
-                <div key={refuel.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, padding: "4px 0", borderBottom: "1px solid var(--border)" }}>
-                  <div style={{ color: "var(--text2)" }}>
-                    {new Date(refuel.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} — {refuel.type === "full" ? "Filled to full" : `+${refuel.amount}L`}
-                  </div>
-                  <Badge tone="teal">{refuel.type === "full" ? "FULL" : "PARTIAL"}</Badge>
-                </div>
-              ))}
-            </div>
-          )}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
-            <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
-              <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 4 }}>CONSUMED</div>
-              <div style={{ fontFamily: "var(--fh)", fontSize: 20, fontWeight: 600, color: "var(--red)" }}>
-                {totalConsumed}L
-              </div>
-              <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 2 }}>
-                {progressPct.toFixed(0)}% of event
-              </div>
-            </div>
-            <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
-              <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 4 }}>REMAINING</div>
-              <div
-                style={{
-                  fontFamily: "var(--fh)",
-                  fontSize: 20,
-                  fontWeight: 600,
-                  color: remainingFuel < 0 ? "var(--red)" : remainingFuel < 10 ? "var(--amber)" : "var(--green)",
-                }}
-              >
-                {remainingFuel < 0 ? "—" : remainingFuel}L
-              </div>
-              <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 2 }}>
-                {remainingFuel < 0 ? "Refuel needed" : "Available"}
-              </div>
-            </div>
-            <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
-              <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 4 }}>PROJECTED</div>
-              <div style={{ fontFamily: "var(--fh)", fontSize: 20, fontWeight: 600, color: "var(--text2)" }}>
-                {total}L
-              </div>
-              <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 2 }}>Total event</div>
-            </div>
+      {/* Live Status Card — always show when there's an event */}
+      <Card className="gap" style={{ borderLeft: `3px solid ${remainingFuel < 0 ? "var(--red)" : remainingFuel < 10 ? "var(--amber)" : "var(--green)"}` }}>
+        <SectionHeader title="Live Fuel Status" right={<Badge tone={remainingFuel < 0 ? "red" : remainingFuel < 10 ? "amber" : "green"}>{completedStages}/{totalStages} stages</Badge>} />
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 14 }}>
+          <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12, textAlign: "center" }}>
+            <div style={{ fontSize: 9, color: "var(--text3)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>Available</div>
+            <div style={{ fontFamily: "var(--fh)", fontSize: 22, color: "var(--text)" }}>{totalAvailable}L</div>
+            <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 2 }}>Tank + refuels</div>
           </div>
-          <ProgressBar pct={Math.min(100, (consumedRun / total) * 100)} />
-        </Card>
-      )}
-
-      <Card className="gap">
-        <SectionHeader title={`Fuel per section — ${activeEvent.name}`} right={<div style={{ fontSize: 11, color: "var(--text3)" }}>{car.ssL100} L/100 SS · {car.lL100} L/100 liaison</div>} />
-        <div style={{ marginBottom: 12 }}>
-          <Button onClick={() => setShowRefuel(true)} style={{ width: "100%" }}>⛽ Log Refuel</Button>
+          <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12, textAlign: "center" }}>
+            <div style={{ fontSize: 9, color: "var(--text3)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>Consumed</div>
+            <div style={{ fontFamily: "var(--fh)", fontSize: 22, color: "var(--red)" }}>{totalConsumed}L</div>
+            <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 2 }}>{progressPct.toFixed(0)}% of event</div>
+          </div>
+          <div style={{ background: "var(--bg3)", border: `1px solid ${remainingFuel < 0 ? "rgba(211,47,47,.3)" : "var(--border)"}`, borderRadius: 6, padding: 12, textAlign: "center" }}>
+            <div style={{ fontSize: 9, color: "var(--text3)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>Remaining</div>
+            <div style={{ fontFamily: "var(--fh)", fontSize: 22, color: remainingFuel < 0 ? "var(--red)" : remainingFuel < 10 ? "var(--amber)" : "var(--green)" }}>
+              {remainingFuel < 0 ? "EMPTY" : `${remainingFuel}L`}
+            </div>
+            <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 2 }}>{remainingFuel < 0 ? "Refuel now!" : "In tank"}</div>
+          </div>
         </div>
+        <ProgressBar pct={total > 0 ? Math.min(100, (totalConsumed / total) * 100) : 0} />
+        {remainingFuel < 0 && (
+          <Alert tone="red" title="Tank empty!" sub={`You've used ${Math.abs(remainingFuel)}L more than available. Refuel needed.`} />
+        )}
+        {completedStages > 0 && remainingFuel >= 0 && remainingFuel < 10 && (
+          <Alert tone="amber" title="Low fuel" sub={`${remainingFuel}L remaining — consider refueling soon.`} />
+        )}
+      </Card>
+
+      {/* Stage-by-stage breakdown */}
+      <Card className="gap">
+        <SectionHeader
+          title="Stage Breakdown"
+          right={
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <div style={{ fontSize: 10, color: "var(--text3)" }}>{ssRate} SS · {liRate} Liaison L/100km</div>
+              <Button onClick={() => setShowRefuel(true)}>⛽ Log Refuel</Button>
+            </div>
+          }
+        />
         {sections.map((stage: any) => {
-          const width = Math.round((stage.L / maxL) * 100);
-          const over = stage.run > tank;
-          const isCompleted = stage.ms !== null && stage.ms !== undefined;
+          const width = maxL > 0 ? Math.round((stage.L / maxL) * 100) : 0;
           return (
-            <div key={stage.id} className="fbar-row" style={isCompleted ? { opacity: 0.6, background: "var(--bg3)", borderRadius: 4, padding: 4 } : {}}>
-              <div className="fbar-label">
-                <div style={{ fontSize: 11, fontWeight: isCompleted ? 500 : 400 }}>
-                  {stage.tc} {stage.name.slice(0, 20)}
+            <div
+              key={stage.id}
+              className="fbar-row"
+              style={{
+                opacity: stage.isCompleted ? 0.6 : 1,
+                background: stage.isCompleted ? "var(--bg3)" : undefined,
+                borderRadius: 4,
+                padding: stage.isCompleted ? "6px 8px" : "2px 0",
+              }}
+            >
+              <div className="fbar-label" style={stage.cancelled ? { opacity: 0.4, textDecoration: "line-through" } : {}}>
+                <div style={{ fontSize: 11, fontWeight: stage.isCompleted ? 500 : 400 }}>
+                  {stage.tc} {stage.name.length > 22 ? stage.name.slice(0, 22) + "…" : stage.name}
                 </div>
-                {isCompleted && (
+                {stage.isCompleted && stage.ms != null && (
                   <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 2 }}>
                     {fmtTime(stage.stageDuration)} · Event: {fmtTime(stage.ms)}
                   </div>
                 )}
               </div>
               <div className="fbar-bg">
-                <div className={`fbar-fill ${stage.type === "ss" ? "fss" : "ftc"}`} style={{ width: `${width}%` }}>{stage.L > 3 ? `${stage.L}L` : ""}</div>
+                <div
+                  className={`fbar-fill ${stage.type === "ss" ? "fss" : "ftc"}`}
+                  style={{ width: `${width}%` }}
+                >
+                  {stage.L > 3 ? `${stage.L}L` : ""}
+                </div>
               </div>
               <div className="fval">{stage.L}L</div>
-              <div style={{ fontSize: 10, fontFamily: "var(--fm)", color: over ? "var(--red)" : "var(--text3)", minWidth: 65 }}>
-                {isCompleted ? (
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+              <div style={{ fontSize: 10, fontFamily: "var(--fm)", color: stage.isOverTank ? "var(--red)" : "var(--text3)", minWidth: 70, textAlign: "right" }}>
+                {stage.isCompleted ? (
+                  <div>
                     <div>Used: {stage.consumedL}L</div>
-                    <div style={{ color: "var(--text3)" }}>Run: {stage.consumedRun}L</div>
+                    <div style={{ color: "var(--text3)" }}>Tank: {stage.remaining}L</div>
                   </div>
                 ) : (
                   <div>Est: {stage.run}L</div>
                 )}
               </div>
-              {over ? <Badge tone="red">OVER TANK</Badge> : null}
-              {isCompleted && <Badge tone="green">DONE</Badge>}
+              {stage.isCompleted && <Badge tone="green">DONE</Badge>}
+              {stage.isOverTank && !stage.isCompleted && <Badge tone="red">OVER</Badge>}
+              {stage.cancelled && <Badge tone="gray">SKIP</Badge>}
             </div>
           );
         })}
       </Card>
-      <Card>
-        <SectionHeader title="Refuel planning" />
+
+      {/* Refuel Planning */}
+      <Card className="gap">
+        <SectionHeader title="Refuel Planning" />
         <div style={{ fontSize: 12, color: "var(--text2)", marginBottom: 12 }}>
-          Tank: {tank}L · Refuel stops needed: <strong style={{ color: "var(--amber)" }}>{Math.max(0, Math.ceil(total / tank) - 1)}</strong>
+          Tank: <strong>{tank}L</strong> · Total available: <strong style={{ color: "var(--text)" }}>{totalAvailable}L</strong> · Total needed: <strong style={{ color: total > totalAvailable ? "var(--amber)" : "var(--green)" }}>{total}L</strong>
+          {total > totalAvailable && (
+            <span> · Stops needed: <strong style={{ color: "var(--amber)" }}>{Math.ceil(total / tank) - 1}</strong></span>
+          )}
         </div>
-        {total <= tank ? (
-          <div style={{ color: "var(--green)", fontSize: 13 }}>✓ Full event fits within tank — no refuel required</div>
+        {total <= totalAvailable ? (
+          <div style={{ padding: 10, background: "rgba(46,125,50,.06)", border: "1px solid rgba(46,125,50,.2)", borderRadius: 6, color: "var(--green)", fontSize: 12 }}>
+            ✓ Sufficient fuel for the event ({totalAvailable}L available, {total}L needed)
+          </div>
         ) : (
-          <Alert tone="amber" title="Refuel required during event" sub={`Total fuel needed: ${total}L exceeds tank capacity of ${tank}L. Plan refuel stops at service parks.`} />
+          <Alert tone="amber" title="More fuel needed" sub={`${total}L needed but only ${totalAvailable}L available. Plan refuel stops at service parks.`} />
         )}
-        {completedStages > 0 && remainingFuel >= 0 && (
-          <div style={{ marginTop: 12, padding: 12, background: "var(--bg3)", borderRadius: 6, fontSize: 12, color: "var(--text2)" }}>
-            <strong style={{ color: "var(--green)" }}>Current status:</strong> {totalConsumed}L used, {remainingFuel}L remaining in tank after {completedStages} stage(s).
+        {completedStages > 0 && (
+          <div style={{ marginTop: 12, padding: 12, background: "var(--bg3)", borderRadius: 6, fontSize: 12, color: "var(--text2)", lineHeight: 1.6 }}>
+            <strong>Status:</strong> {totalConsumed}L consumed, {remainingFuel}L remaining after {completedStages} stage(s).
+            {remainingFuel < 0 && <span style={{ color: "var(--red)" }}> Tank is empty — refuel immediately.</span>}
+            {remainingFuel >= 0 && remainingFuel < 10 && <span style={{ color: "var(--amber)" }}> Low fuel — consider refueling soon.</span>}
           </div>
         )}
       </Card>
 
+      {/* Refuel Log — at bottom */}
+      <Card>
+        <SectionHeader title="Refuel Log" right={refuels.length > 0 ? <Badge tone="teal">{refuels.length} refuel{refuels.length !== 1 ? "s" : ""}</Badge> : <span style={{ fontSize: 11, color: "var(--text3)" }}>No refuels yet</span>} />
+        {refuels.length > 0 ? (
+          refuels.map((refuel: any) => (
+            <div key={refuel.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Badge tone={refuel.type === "full" ? "green" : "blue"}>{refuel.type === "full" ? "FULL" : "PARTIAL"}</Badge>
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 500, color: "var(--text)" }}>
+                    {refuel.type === "full" ? `Filled to ${tank}L` : `+${refuel.amount}L added`}
+                  </div>
+                  <div style={{ fontSize: 10, color: "var(--text3)", fontFamily: "var(--fm)" }}>
+                    {new Date(refuel.at).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}
+                  </div>
+                </div>
+              </div>
+              <button className="icon-button" onClick={() => removeRefuel(refuel.id)} title="Remove refuel" style={{ color: "var(--text3)" }}>×</button>
+            </div>
+          ))
+        ) : (
+          <div style={{ padding: 16, textAlign: "center", fontSize: 12, color: "var(--text3)" }}>
+            Log refuels using the button above to track fuel usage.
+          </div>
+        )}
+      </Card>
+
+      {/* Refuel Modal */}
       {showRefuel && (
         <Modal title="Log Refuel" onClose={() => setShowRefuel(false)} onSave={logRefuel} saveLabel="Save Refuel">
           <div className="form-row">
             <label className="form-label">Refuel type</label>
             <div className="rg">
-              <div className={`rp ${refuelType === "full" ? "rp-preventive" : ""}`} onClick={() => setRefuelType("full")}>Fill to full ({tank}L)</div>
-              <div className={`rp ${refuelType === "custom" ? "rp-preventive" : ""}`} onClick={() => setRefuelType("custom")}>Custom amount</div>
+              <div className={`rp ${refuelType === "full" ? "rp-preventive" : ""}`} onClick={() => setRefuelType("full")}>
+                Fill to full ({tank}L)
+              </div>
+              <div className={`rp ${refuelType === "custom" ? "rp-preventive" : ""}`} onClick={() => setRefuelType("custom")}>
+                Custom amount
+              </div>
             </div>
           </div>
           {refuelType === "custom" && (
-            <Input label="Amount added (litres)" type="number" value={customAmount} onChange={setCustomAmount} />
+            <Input label="Amount added (litres)" type="number" value={customAmount} onChange={setCustomAmount} placeholder="e.g. 45" />
+          )}
+          {refuelType === "full" && (
+            <div style={{ padding: 10, background: "rgba(46,125,50,.06)", border: "1px solid rgba(46,125,50,.2)", borderRadius: 6, fontSize: 12, color: "var(--green)", marginTop: 4 }}>
+              Tank will be set to {tank}L (full capacity)
+            </div>
           )}
         </Modal>
       )}

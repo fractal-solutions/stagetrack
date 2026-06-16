@@ -1,0 +1,110 @@
+export type ThemeId = "light" | "dark" | "midnight" | "rally";
+
+export type ThemeVars = Record<string, string>;
+
+export const THEMES: Record<ThemeId, { label: string; vars: ThemeVars }> = {
+  light: {
+    label: "Light",
+    vars: {
+      "--bg": "#f5f6f8",
+      "--bg2": "#ffffff",
+      "--bg3": "#f0f1f4",
+      "--bg4": "#e8eaee",
+      "--bg5": "#dde0e6",
+      "--border": "#e2e5eb",
+      "--border2": "#d0d4dc",
+      "--text": "#1a1d23",
+      "--text2": "#4a5060",
+      "--text3": "#8a90a0",
+      "--sidebar-bg": "#ffffff",
+      "--topbar-bg": "rgba(255,255,255,0.92)",
+      "--card-shadow": "0 1px 3px rgba(0,0,0,0.04)",
+      "--modal-shadow": "0 20px 60px rgba(0,0,0,0.15)",
+      "--bottom-nav-bg": "rgba(255,255,255,0.94)",
+    },
+  },
+  dark: {
+    label: "Dark",
+    vars: {
+      "--bg": "#111318",
+      "--bg2": "#1a1d24",
+      "--bg3": "#22252e",
+      "--bg4": "#2a2e38",
+      "--bg5": "#343842",
+      "--border": "#2e323c",
+      "--border2": "#3a3f4a",
+      "--text": "#e8eaef",
+      "--text2": "#a0a6b4",
+      "--text3": "#636978",
+      "--sidebar-bg": "#1a1d24",
+      "--topbar-bg": "rgba(26,29,36,0.92)",
+      "--card-shadow": "0 1px 3px rgba(0,0,0,0.3)",
+      "--modal-shadow": "0 20px 60px rgba(0,0,0,0.5)",
+      "--bottom-nav-bg": "rgba(26,29,36,0.94)",
+    },
+  },
+  midnight: {
+    label: "Midnight",
+    vars: {
+      "--bg": "#0a0e17",
+      "--bg2": "#111827",
+      "--bg3": "#1a2236",
+      "--bg4": "#222d42",
+      "--bg5": "#2c374f",
+      "--border": "#1e293b",
+      "--border2": "#334155",
+      "--text": "#f1f5f9",
+      "--text2": "#94a3b8",
+      "--text3": "#64748b",
+      "--sidebar-bg": "#111827",
+      "--topbar-bg": "rgba(17,24,39,0.92)",
+      "--card-shadow": "0 1px 3px rgba(0,0,0,0.4)",
+      "--modal-shadow": "0 20px 60px rgba(0,0,0,0.6)",
+      "--bottom-nav-bg": "rgba(17,24,39,0.94)",
+    },
+  },
+  rally: {
+    label: "Rally Red",
+    vars: {
+      "--bg": "#0f0f0f",
+      "--bg2": "#1a1a1a",
+      "--bg3": "#252525",
+      "--bg4": "#303030",
+      "--bg5": "#3a3a3a",
+      "--border": "#2a2a2a",
+      "--border2": "#3a3a3a",
+      "--text": "#f5f5f5",
+      "--text2": "#b0b0b0",
+      "--text3": "#707070",
+      "--sidebar-bg": "#1a1a1a",
+      "--topbar-bg": "rgba(26,26,26,0.92)",
+      "--card-shadow": "0 1px 3px rgba(211,47,47,0.08)",
+      "--modal-shadow": "0 20px 60px rgba(0,0,0,0.5)",
+      "--bottom-nav-bg": "rgba(26,26,26,0.94)",
+    },
+  },
+};
+
+export const THEME_STORAGE_KEY = "stagetrack-theme";
+
+export function getStoredTheme(): ThemeId {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored && stored in THEMES) return stored as ThemeId;
+  } catch {}
+  return "light";
+}
+
+export function setStoredTheme(id: ThemeId) {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, id);
+  } catch {}
+}
+
+export function applyTheme(id: ThemeId) {
+  const root = document.documentElement;
+  const vars = THEMES[id]?.vars ?? THEMES.light.vars;
+  for (const [key, value] of Object.entries(vars)) {
+    root.style.setProperty(key, value);
+  }
+}

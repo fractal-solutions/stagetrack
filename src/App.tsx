@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Badge, Button, Icon, Toast } from "./components/ui";
-import { cloneSeed, expiry, lifeOf, SEED, type StoreLike } from "./lib/stagetrack";
+import { cloneSeed, expiry, fmtTime, lifeOf, SEED, type StoreLike } from "./lib/stagetrack";
 import { loadStore, saveStore } from "./lib/api";
+import { applyTheme, getStoredTheme } from "./lib/themes";
 import {
   BenchmarkPage,
   CarsPage,
@@ -16,6 +17,7 @@ import {
   LoginPage,
   PartsPage,
   SafetyPage,
+  SettingsPage,
   type PageProps,
 } from "./pages";
 import "./index.css";
@@ -33,7 +35,8 @@ type PageId =
   | "inventory"
   | "fuel"
   | "equipment"
-  | "benchmark";
+  | "benchmark"
+  | "settings";
 
 const PAGE_TITLES: Record<PageId, string> = {
   dashboard: "Dashboard",
@@ -47,6 +50,7 @@ const PAGE_TITLES: Record<PageId, string> = {
   fuel: "Fuel Planner",
   equipment: "Service Equipment",
   benchmark: "Benchmark",
+  settings: "Settings",
 };
 
 const NAV_GROUPS: Array<{ label: string; items: Array<{ id: PageId; icon: string; label: string }> }> = [
@@ -72,11 +76,12 @@ const NAV_GROUPS: Array<{ label: string; items: Array<{ id: PageId; icon: string
 ];
 
 const BOTTOM_NAV_ITEMS: Array<{ id: PageId; icon: string; label: string }> = [
-  { id: "dashboard", icon: "dash", label: "Dashboard" },
+  { id: "dashboard", icon: "dash", label: "Home" },
   { id: "cars", icon: "car", label: "Fleet" },
   { id: "event", icon: "ev", label: "Event" },
   { id: "fuel", icon: "fuel", label: "Fuel" },
   { id: "parts", icon: "part", label: "Parts" },
+  { id: "settings", icon: "settings", label: "Settings" },
 ];
 
 function AppShell({
@@ -107,6 +112,20 @@ function AppShell({
   const car = store.cars.find((entry: any) => entry.id === carId) ?? store.cars[0];
   const criticalCount = store.parts.filter((entry: any) => entry.carId === carId && lifeOf(entry.used, entry.int).level === "crit").length;
   const expiredCount = store.safety.filter((entry: any) => entry.carId === carId && new Date(entry.exp) < new Date()).length;
+
+  const activeEvent = store.events.find((e: any) => e.carId === carId && e.status === "active");
+  const timerActive = activeEvent?.timerMode && activeEvent?.timerRunning;
+  const [topbarNow, setTopbarNow] = useState(Date.now());
+
+  useEffect(() => {
+    if (!timerActive) return;
+    const id = window.setInterval(() => setTopbarNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [timerActive]);
+
+  const topbarTimerValue = timerActive && activeEvent?.timerStartedAt
+    ? topbarNow - activeEvent.timerStartedAt
+    : activeEvent?.timerElapsed || 0;
 
   return (
     <div className={`app-shell ${mobileNavOpen ? "nav-open" : ""}`}>
@@ -144,6 +163,14 @@ function AppShell({
           </div>
         ))}
         <div className="sidebar-bottom">
+          <div
+            className={`nav-item ${page === "settings" ? "active" : ""}`}
+            onClick={() => { setPage("settings"); setMobileNavOpen(false); }}
+            style={{ marginBottom: 8, padding: "8px 12px", borderRadius: 5, borderLeft: "none" }}
+          >
+            <Icon name="tool" size={15} />
+            <span className="nav-label-text">Settings</span>
+          </div>
           <div className="sb-car" onClick={() => { setPage("cars"); setMobileNavOpen(false); }}>
             <div className="sb-car-name">
               <span className="car-dot" />
@@ -171,8 +198,18 @@ function AppShell({
             <Icon name="arr" size={16} />
           </button>
           <span className="topbar-title">{PAGE_TITLES[page]}</span>
-          {criticalCount > 0 ? <Badge tone="red">⚠ {criticalCount} critical</Badge> : null}
-          {expiredCount > 0 ? <Badge tone="red">⚠ {expiredCount} expired</Badge> : null}
+          {timerActive && activeEvent ? (
+            <div className="topbar-timer" style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 8, padding: "4px 10px", background: "rgba(46,125,50,.08)", border: "1px solid rgba(46,125,50,.2)", borderRadius: 6, cursor: "pointer" }} onClick={() => setPage("event")}>
+              <div className="ev-timer-dot active" style={{ width: 5, height: 5 }} />
+              <span style={{ fontFamily: "var(--fh)", fontSize: 16, color: "var(--green)", letterSpacing: 1 }}>{fmtTime(topbarTimerValue)}</span>
+              <span style={{ fontSize: 10, color: "var(--text3)", maxWidth: 80, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{activeEvent.name}</span>
+            </div>
+          ) : (
+            <>
+              {criticalCount > 0 ? <Badge tone="red">⚠ {criticalCount} critical</Badge> : null}
+              {expiredCount > 0 ? <Badge tone="red">⚠ {expiredCount} expired</Badge> : null}
+            </>
+          )}
           <span className="spacer" />
           <span className="topbar-user desktop-only">{store.user.name}</span>
           <button className="topbar-signout" type="button" onClick={onSignOut} aria-label="Sign out" title="Sign out">
@@ -222,6 +259,7 @@ export function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [modal, setModal] = useState<ModalState>(null);
   const [toast, setToast] = useState<ToastState>(null);
+  const [highlightPartId, setHighlightPartId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -240,6 +278,10 @@ export function App() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    applyTheme(getStoredTheme());
   }, []);
 
   useEffect(() => {
@@ -291,7 +333,7 @@ export function App() {
     );
   }
 
-  const pageProps: PageProps = { store, carId, setCarId, setPage: setPage as (value: string) => void, setModal, updateStore, notify };
+  const pageProps: PageProps = { store, carId, setCarId, setPage: setPage as (value: string) => void, setModal, updateStore, notify, highlightPartId, setHighlightPart: setHighlightPartId };
 
   const renderedPage: Record<PageId, JSX.Element> = {
     dashboard: <DashboardPage {...pageProps} />,
@@ -305,6 +347,7 @@ export function App() {
     fuel: <FuelPage {...pageProps} />,
     equipment: <EquipmentPage {...pageProps} />,
     benchmark: <BenchmarkPage {...pageProps} />,
+    settings: <SettingsPage {...pageProps} />,
   };
 
   return (

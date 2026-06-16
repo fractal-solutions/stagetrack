@@ -1,15 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Input,
-  Modal,
-  SectionHeader,
-  Select,
-  StatCard,
-} from "../components/ui";
+import { Badge, Button, EmptyState, Input, Modal, SectionHeader, Select } from "../components/ui";
 import { fmtTime, uid } from "../lib/stagetrack";
 import type { PageProps } from "./types";
 
@@ -33,12 +23,17 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
   useEffect(() => {
     const nextId = (events.find((entry: any) => entry.status === "active") || events[0] || {}).id || "";
     setSelId(nextId);
-  }, [car.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [car.id]);
 
   const event = events.find((entry: any) => entry.id === selId);
   const stages = event ? store.stages.filter((stage: any) => stage.evId === event.id).sort((a: any, b: any) => a.ord - b.ord) : [];
   const ssStages = stages.filter((stage: any) => stage.type === "ss");
   const timerValue = timerRunning && timerStartedAt !== null ? timerNow - timerStartedAt : timerElapsed;
+
+  const completedSS = ssStages.filter((s: any) => s.ms != null && !s.cancelled).length;
+  const cancelledCount = ssStages.filter((s: any) => s.cancelled).length;
+  const totalLiaisonKm = stages.filter((s: any) => s.type === "liaison" && !s.cancelled).reduce((sum: number, s: any) => sum + (s.km || 0), 0);
+  const progressPct = ssStages.length > 0 ? (completedSS / ssStages.length) * 100 : 0;
 
   useEffect(() => {
     setTimerMode(Boolean(event?.timerMode));
@@ -50,74 +45,51 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
 
   useEffect(() => {
     if (!timerRunning) return;
-    const id = window.setInterval(() => {
-      setTimerNow(Date.now());
-    }, 250);
+    const id = window.setInterval(() => setTimerNow(Date.now()), 100);
     return () => window.clearInterval(id);
   }, [timerRunning]);
 
-  useEffect(() => {
-    setTimerNow(Date.now());
-  }, [timerStartedAt]);
+  useEffect(() => { setTimerNow(Date.now()); }, [timerStartedAt]);
 
   function splitCsvLine(line: string) {
     const cells: string[] = [];
     let current = "";
     let quoted = false;
-    for (let index = 0; index < line.length; index += 1) {
-      const char = line[index];
-      if (char === '"' && line[index - 1] !== "\\") {
-        quoted = !quoted;
-        continue;
-      }
-      if (char === "," && !quoted) {
-        cells.push(current.trim());
-        current = "";
-        continue;
-      }
-      current += char;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"' && line[i - 1] !== "\\") { quoted = !quoted; continue; }
+      if (c === "," && !quoted) { cells.push(current.trim()); current = ""; continue; }
+      current += c;
     }
     cells.push(current.trim());
     return cells;
   }
 
   function parseImportedStages(input: string) {
-    const trimmed = input.trim();
-    if (!trimmed) return [] as any[];
-
-    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-      const parsed = JSON.parse(trimmed);
-      const rows = Array.isArray(parsed) ? parsed : parsed.stages || parsed.rows || [];
-      return rows.map((row: any, index: number) => ({
-        tc: row.tc || row.ref || row.code || `S${index + 1}`,
-        name: row.name || row.stage || `Stage ${index + 1}`,
-        type: String(row.type || row.kind || "ss").toLowerCase(),
-        km: parseFloat(row.km ?? row.distance ?? row.actual_km ?? 0) || 0,
-        eq: row.eq !== undefined ? parseFloat(row.eq) || 0 : undefined,
-        ord: parseInt(row.ord ?? row.order ?? String(index + 1)) || index + 1,
-        note: row.note || row.notes || "",
-        ms: row.ms ? parseInt(row.ms) || null : null,
+    const t = input.trim();
+    if (!t) return [] as any[];
+    if (t.startsWith("{") || t.startsWith("[")) {
+      const p = JSON.parse(t);
+      const rows = Array.isArray(p) ? p : p.stages || p.rows || [];
+      return rows.map((r: any, i: number) => ({
+        tc: r.tc || r.ref || r.code || `S${i + 1}`, name: r.name || r.stage || `Stage ${i + 1}`,
+        type: String(r.type || r.kind || "ss").toLowerCase(), km: parseFloat(r.km ?? r.distance ?? 0) || 0,
+        eq: r.eq !== undefined ? parseFloat(r.eq) || 0 : undefined, ord: parseInt(r.ord ?? String(i + 1)) || i + 1,
+        note: r.note || r.notes || "", ms: r.ms ? parseInt(r.ms) || null : null,
       }));
     }
-
-    const lines = trimmed.split(/\r?\n/).filter(Boolean);
+    const lines = t.split(/\r?\n/).filter(Boolean);
     if (lines.length < 2) return [];
-    const headers = splitCsvLine(lines[0]).map((value) => value.toLowerCase());
-    return lines.slice(1).map((line, index) => {
-      const values = splitCsvLine(line);
+    const headers = splitCsvLine(lines[0]).map((v) => v.toLowerCase());
+    return lines.slice(1).map((line, i) => {
+      const vals = splitCsvLine(line);
       const row: Record<string, string> = {};
-      headers.forEach((header, headerIndex) => {
-        row[header] = values[headerIndex] || "";
-      });
+      headers.forEach((h, hi) => { row[h] = vals[hi] || ""; });
       return {
-        tc: row.tc || row.ref || row.code || `S${index + 1}`,
-        name: row.name || row.stage || `Stage ${index + 1}`,
-        type: String(row.type || "ss").toLowerCase(),
-        km: parseFloat(row.km || row.distance || row.actual_km || "0") || 0,
-        eq: row.eq ? parseFloat(row.eq) || 0 : undefined,
-        ord: parseInt(row.ord || row.order || String(index + 1)) || index + 1,
-        note: row.note || row.notes || "",
-        ms: row.ms ? parseInt(row.ms) || null : null,
+        tc: row.tc || row.ref || `S${i + 1}`, name: row.name || `Stage ${i + 1}`,
+        type: String(row.type || "ss").toLowerCase(), km: parseFloat(row.km || row.distance || "0") || 0,
+        eq: row.eq ? parseFloat(row.eq) || 0 : undefined, ord: parseInt(row.ord || String(i + 1)) || i + 1,
+        note: row.note || row.notes || "", ms: row.ms ? parseInt(row.ms) || null : null,
       };
     });
   }
@@ -125,7 +97,7 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
   function addEvent() {
     const eq = (parseFloat(String(form.ssKm)) || 0) * (parseFloat(String(form.mult)) || 2.5) + (parseFloat(String(form.liKm)) || 0);
     const eventData = { ...form, id: uid(), carId: car.id, status: "upcoming", eqKm: Math.round(eq) };
-    updateStore((current) => ({ ...current, events: current.events.concat([eventData]) }));
+    updateStore((s) => ({ ...s, events: s.events.concat([eventData]) }));
     setSelId(eventData.id);
     setShowAdd(false);
     notify("Event added", form.name);
@@ -133,421 +105,399 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
 
   function syncTimer(fields: Record<string, any>) {
     if (!event) return;
-    updateStore((current) => ({
-      ...current,
-      events: current.events.map((entry: any) => (entry.id === event.id ? { ...entry, ...fields } : entry)),
+    updateStore((s) => ({
+      ...s, events: s.events.map((e: any) => (e.id === event.id ? { ...e, ...fields } : e)),
     }));
+  }
+
+  function computeStageDuration(stage: any, eventMs: number) {
+    const prev = stages.filter((s: any) => s.ord < stage.ord && s.ms != null && !s.cancelled).sort((a: any, b: any) => b.ord - a.ord)[0];
+    return eventMs - (prev?.ms || 0);
   }
 
   function logTime(stage: any) {
-    const [minsRaw, secsRaw] = tInput.split(":");
-    const mins = parseFloat(minsRaw) || 0;
-    const secs = parseFloat(secsRaw) || 0;
-    const ms = Math.round((mins * 60 + secs) * 1000);
-
-    // Calculate stage duration: time elapsed since last completed stage
-    const previousCompletedStage = stages
-      .filter((s: any) => s.ord < stage.ord && s.ms !== null && s.ms !== undefined && !s.cancelled)
-      .sort((a: any, b: any) => b.ord - a.ord)[0];
-
-    const previousMs = previousCompletedStage?.ms || 0;
-    const stageDuration = ms - previousMs;
-    const stageEq = stage.eq || 0;
-
-    updateStore((current) => ({
-      ...current,
-      stages: current.stages.map((entry: any) =>
-        entry.id === stage.id
-          ? { ...entry, ms, stageDuration, completedAt: new Date().toISOString() }
-          : entry
-      ),
-      cars: current.cars.map((c: any) =>
-        c.id === car.id ? { ...c, totalEq: (c.totalEq || 0) + stageEq } : c
-      ),
+    const [m, s] = tInput.split(":");
+    const ms = Math.round(((parseFloat(m) || 0) * 60 + (parseFloat(s) || 0)) * 1000);
+    const dur = computeStageDuration(stage, ms);
+    const eq = stage.eq || 0;
+    updateStore((c) => ({
+      ...c,
+      stages: c.stages.map((e: any) => e.id === stage.id ? { ...e, ms, stageDuration: dur, completedAt: new Date().toISOString() } : e),
+      cars: c.cars.map((ca: any) => ca.id === car.id ? { ...ca, totalEq: (ca.totalEq || 0) + eq } : ca),
+      parts: c.parts.map((p: any) => p.carId === car.id ? { ...p, used: p.used + eq } : p),
     }));
-    setLogId(null);
-    setTInput("");
+    setLogId(null); setTInput("");
+    notify("Stage logged", `${stage.name}: ${fmtTime(dur)} (+${eq} Eq.km to all parts)`);
+  }
 
-    const stageTimeDisplay = fmtTime(stageDuration);
-    notify("Stage logged", `${stage.name}: ${stageTimeDisplay} (Event timer: ${tInput})`);
+  function logStageTime(stage: any, eventMs: number) {
+    const dur = computeStageDuration(stage, eventMs);
+    const eq = stage.eq || 0;
+    updateStore((c) => ({
+      ...c,
+      stages: c.stages.map((e: any) => e.id === stage.id ? { ...e, ms: eventMs, stageDuration: dur, completedAt: new Date().toISOString() } : e),
+      cars: c.cars.map((ca: any) => ca.id === car.id ? { ...ca, totalEq: (ca.totalEq || 0) + eq } : ca),
+      parts: c.parts.map((p: any) => p.carId === car.id ? { ...p, used: p.used + eq } : p),
+    }));
+    notify("Stage logged", `${stage.name}: ${fmtTime(dur)} (+${eq} Eq.km to all parts)`);
+  }
+
+  function resetStage(id: string) {
+    const stage = stages.find((s: any) => s.id === id);
+    if (!stage) return;
+    const eq = stage.eq || 0;
+    updateStore((c) => ({
+      ...c,
+      stages: c.stages.map((e: any) => e.id === id ? { ...e, ms: null, stageDuration: null, completedAt: null } : e),
+      cars: c.cars.map((ca: any) => ca.id === car.id ? { ...ca, totalEq: Math.max(0, (ca.totalEq || 0) - eq) } : ca),
+      parts: c.parts.map((p: any) => p.carId === car.id ? { ...p, used: Math.max(0, p.used - eq) } : p),
+    }));
+    notify("Stage reset", stage.name);
   }
 
   function cancelStage(id: string) {
-    updateStore((current) => ({
-      ...current,
-      stages: current.stages.map((entry: any) => (entry.id === id ? { ...entry, cancelled: true, km: 0, eq: 0 } : entry)),
+    const stage = stages.find((s: any) => s.id === id);
+    const eq = stage?.eq || 0;
+    updateStore((c) => ({
+      ...c,
+      stages: c.stages.map((e: any) => e.id === id
+        ? { ...e, cancelled: true, ms: null, stageDuration: null, completedAt: null, _origKm: e._origKm ?? e.km, _origEq: e._origEq ?? e.eq, km: 0, eq: 0 } : e),
+      cars: c.cars.map((ca: any) => ca.id === car.id ? { ...ca, totalEq: Math.max(0, (ca.totalEq || 0) - eq) } : ca),
+      parts: c.parts.map((p: any) => p.carId === car.id ? { ...p, used: Math.max(0, p.used - eq) } : p),
     }));
     notify("Stage cancelled");
+  }
+
+  function uncancelStage(id: string) {
+    const stage = stages.find((s: any) => s.id === id);
+    if (!stage) return;
+    updateStore((c) => ({
+      ...c,
+      stages: c.stages.map((e: any) => e.id === id
+        ? { ...e, cancelled: false, km: e._origKm ?? e.km, eq: e._origEq ?? e.eq, _origKm: undefined, _origEq: undefined } : e),
+    }));
+    notify("Stage restored", stage.name);
   }
 
   function startTimer() {
     if (timerRunning) return;
     const startedAt = Date.now() - timerElapsed;
-    setTimerStartedAt(startedAt);
-    setTimerNow(Date.now());
-    setTimerRunning(true);
-    setTimerMode(true);
-    syncTimer({
-      timerMode: true,
-      timerRunning: true,
-      timerStartedAt: startedAt,
-      timerElapsed,
-    });
+    setTimerStartedAt(startedAt); setTimerNow(Date.now()); setTimerRunning(true); setTimerMode(true);
+    syncTimer({ timerMode: true, timerRunning: true, timerStartedAt: startedAt, timerElapsed });
   }
 
   function pauseTimer() {
     if (!timerRunning || timerStartedAt === null) return;
     const elapsed = Date.now() - timerStartedAt;
-    setTimerElapsed(elapsed);
-    setTimerRunning(false);
-    setTimerNow(Date.now());
-    syncTimer({
-      timerMode: true,
-      timerRunning: false,
-      timerStartedAt: null,
-      timerElapsed: elapsed,
-    });
+    setTimerElapsed(elapsed); setTimerRunning(false); setTimerNow(Date.now());
+    syncTimer({ timerMode: true, timerRunning: false, timerStartedAt: null, timerElapsed: elapsed });
   }
 
   function resetTimer() {
-    setTimerMode(false);
-    setTimerRunning(false);
-    setTimerStartedAt(null);
-    setTimerElapsed(0);
-    setTimerNow(Date.now());
-    syncTimer({
-      timerMode: false,
-      timerRunning: false,
-      timerStartedAt: null,
-      timerElapsed: 0,
-    });
-  }
-
-  function logStageTime(stage: any, ms: number, source: "timer" | "manual") {
-    // Calculate stage duration: time elapsed since last completed stage
-    const previousCompletedStage = stages
-      .filter((s: any) => s.ord < stage.ord && s.ms !== null && s.ms !== undefined && !s.cancelled)
-      .sort((a: any, b: any) => b.ord - a.ord)[0];
-
-    const previousMs = previousCompletedStage?.ms || 0;
-    const stageDuration = ms - previousMs;
-    const stageEq = stage.eq || 0;
-
-    updateStore((current) => ({
-      ...current,
-      stages: current.stages.map((entry: any) =>
-        entry.id === stage.id
-          ? { ...entry, ms, stageDuration, completedAt: new Date().toISOString() }
-          : entry
-      ),
-      cars: current.cars.map((c: any) =>
-        c.id === car.id ? { ...c, totalEq: (c.totalEq || 0) + stageEq } : c
-      ),
-    }));
-
-    const stageTimeDisplay = fmtTime(stageDuration);
-    notify("Stage logged", `${stage.name}: ${stageTimeDisplay} (Event timer: ${fmtTime(ms)})`);
+    setTimerMode(false); setTimerRunning(false); setTimerStartedAt(null); setTimerElapsed(0); setTimerNow(Date.now());
+    syncTimer({ timerMode: false, timerRunning: false, timerStartedAt: null, timerElapsed: 0 });
   }
 
   function handleStageLog(stage: any) {
-    if (timerMode && timerValue > 0) {
-      logStageTime(stage, Math.round(timerValue), "timer");
-      return;
-    }
-    setLogId(stage.id);
-    setTInput("");
+    if (timerMode && timerValue > 0) { logStageTime(stage, Math.round(timerValue)); return; }
+    setLogId(stage.id); setTInput("");
   }
 
   function importItinerary() {
-    let stagesInput: any[];
-    try {
-      stagesInput = parseImportedStages(importText);
-    } catch (error) {
-      notify("Import failed", error instanceof Error ? error.message : "Invalid itinerary data", "err");
-      return;
-    }
-
-    if (!stagesInput.length) {
-      notify("Import failed", "Paste JSON or CSV stage rows first", "err");
-      return;
-    }
-
-    const eventId = uid();
-    const normalizedStages = stagesInput.map((row, index) => {
-      const type = row.type === "service" ? "service" : row.type === "liaison" || row.type === "tc" ? "liaison" : "ss";
-      const eq = row.eq !== undefined ? row.eq : type === "ss" ? row.km * (parseFloat(String(importForm.mult)) || 2.5) : 0;
-      return {
-        id: uid(),
-        evId: eventId,
-        tc: row.tc,
-        name: row.name,
-        type,
-        km: row.km,
-        eq: Math.round(eq * 10) / 10,
-        ord: row.ord || index + 1,
-        note: row.note || "",
-        ms: row.ms ?? null,
-      };
+    let input: any[];
+    try { input = parseImportedStages(importText); }
+    catch (err) { notify("Import failed", err instanceof Error ? err.message : "Invalid data", "err"); return; }
+    if (!input.length) { notify("Import failed", "Paste JSON or CSV first", "err"); return; }
+    const eid = uid();
+    const ns = input.map((r, i) => {
+      const type = r.type === "service" ? "service" : r.type === "liaison" || r.type === "tc" ? "liaison" : "ss";
+      const eq = r.eq !== undefined ? r.eq : type === "ss" ? r.km * (parseFloat(String(importForm.mult)) || 2.5) : 0;
+      return { id: uid(), evId: eid, tc: r.tc, name: r.name, type, km: r.km, eq: Math.round(eq * 10) / 10, ord: r.ord || i + 1, note: r.note || "", ms: r.ms ?? null };
     });
-
-    const totalEq = Math.round(normalizedStages.reduce((sum, stage) => sum + (stage.eq || 0), 0) * 10) / 10;
-    const ssKm = Math.round(normalizedStages.filter((stage) => stage.type === "ss").reduce((sum, stage) => sum + (stage.km || 0), 0) * 100) / 100;
-    const liKm = Math.round(normalizedStages.filter((stage) => stage.type !== "ss").reduce((sum, stage) => sum + (stage.km || 0), 0) * 100) / 100;
-    const eventData = {
-      id: eventId,
-      carId: car.id,
-      status: "upcoming",
-      eqKm: totalEq,
-      ssKm,
-      liKm,
-      mult: importForm.mult,
-      ...importForm,
-    };
-
-    updateStore((current) => ({
-      ...current,
-      events: current.events.concat([eventData]),
-      stages: current.stages.concat(normalizedStages),
-    }));
-    setSelId(eventId);
-    setShowImport(false);
-    setImportText("");
+    const teq = Math.round(ns.reduce((s, x) => s + (x.eq || 0), 0) * 10) / 10;
+    const ssk = Math.round(ns.filter((x) => x.type === "ss").reduce((s, x) => s + (x.km || 0), 0) * 100) / 100;
+    const lik = Math.round(ns.filter((x) => x.type !== "ss").reduce((s, x) => s + (x.km || 0), 0) * 100) / 100;
+    const ed = { id: eid, carId: car.id, status: "upcoming", eqKm: teq, ssKm: ssk, liKm: lik, mult: importForm.mult, ...importForm };
+    updateStore((c) => ({ ...c, events: c.events.concat([ed]), stages: c.stages.concat(ns) }));
+    setSelId(eid); setShowImport(false); setImportText("");
     notify("Itinerary imported", importForm.name || "Event created");
   }
 
+  const timerSecs = Math.floor(timerValue / 1000);
+  const timerMs = String(Math.floor((timerValue % 1000) / 10)).padStart(2, "0");
+
   return (
     <div>
-      <SectionHeader
-        gap
-        title="Events"
-        right={
-          <div className="event-toolbar">
-            <div className="event-status-bar">
-              {events.length > 1 ? (
-                <select className="fi event-select" value={selId} onChange={(event) => setSelId(event.target.value)}>
-                  {events.map((entry: any) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.name}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-            </div>
-            <Button onClick={() => setShowImport(true)}>Import Itinerary</Button>
-            <Button icon="plus" red onClick={() => setShowAdd(true)}>Add Event</Button>
-          </div>
-        }
-      />
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+        <SectionHeader title="Events" />
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {events.length > 1 && (
+            <select className="fi" value={selId} onChange={(e) => setSelId(e.target.value)} style={{ width: 200, height: 34, fontSize: 12, padding: "0 8px" }}>
+              {events.map((ev: any) => <option key={ev.id} value={ev.id}>{ev.name}</option>)}
+            </select>
+          )}
+          <Button onClick={() => setShowImport(true)}>Import</Button>
+          <Button icon="plus" red onClick={() => setShowAdd(true)}>Add Event</Button>
+        </div>
+      </div>
 
       {event ? (
         <div>
-          <Card className="gap event-timer event-timer-sticky">
-            <div className="event-status-bar">
-              <div className="event-timer-display" style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-                <div className="stat-label" style={{ margin: 0 }}>Event timer</div>
-                <div className="timer-value" style={{ fontFamily: "var(--fh)", fontSize: 34, letterSpacing: 1, color: timerMode ? "var(--red)" : "var(--text2)" }}>
-                  {fmtTime(timerValue)}
-                </div>
-                <Badge tone={timerMode ? "green" : "gray"}>{timerMode ? (timerRunning ? "RUNNING" : "PAUSED") : "MANUAL"}</Badge>
-              </div>
-              <div style={{ fontSize: 12, color: "var(--text3)" }}>
-                One stopwatch runs for the whole event. Leave it running and tap any stage row to capture the current time, or use manual entry if the timer has not been started.
+          {/* Event Header Card */}
+          <div className="ev-header">
+            <div className="ev-header-title">{event.name}</div>
+            <div className="ev-header-sub">
+              <span><span className="ev-chip-dot" style={{ background: "var(--green)" }} /> {event.status.toUpperCase()}</span>
+              <span>{event.country}</span>
+              <span>{event.surface}</span>
+              <span>{event.start} – {event.end}</span>
+              <span>×{event.mult}</span>
+            </div>
+          </div>
+
+          {/* Skeuomorphic Timer */}
+          <div className="ev-timer-wrap event-timer-sticky">
+            <div className="ev-timer-top">
+              <div className="ev-timer-label">Event Stopwatch</div>
+              <div className="ev-timer-status">
+                <div className={`ev-timer-dot ${timerRunning ? "active" : timerMode ? "paused" : ""}`} />
+                <div className="ev-timer-status-text">{timerRunning ? "Running" : timerMode ? "Paused" : "Stopped"}</div>
               </div>
             </div>
-            <div className="event-timer-controls" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-              <Button red onClick={startTimer}>Start</Button>
-              <Button onClick={pauseTimer} disabled={!timerRunning}>Pause</Button>
-              <Button onClick={resetTimer}>Reset</Button>
+
+            <div className="ev-timer-display">
+              <div className={`ev-timer-value ${timerRunning ? "running" : timerMode ? "paused" : ""}`}>
+                {fmtTime(timerValue)}
+              </div>
+              <div className="ev-timer-ms">.{timerMs}</div>
             </div>
-          </Card>
-          <div className="g5 gap">
-            <StatCard label="SS Distance" value={`${event.ssKm} km`} color="var(--red)" size={20} />
-            <StatCard label="Liaison" value={`${event.liKm} km`} color="var(--blue)" size={20} />
-            <StatCard label="Stages" value={`${ssStages.length} SS`} color="var(--text)" size={20} />
-            <StatCard label="Completed" value={`${ssStages.filter((stage: any) => stage.ms).length}/${ssStages.length}`} color="var(--green)" size={20} />
-            <StatCard label="Est. Eq.km" value={`${event.eqKm} km`} color="var(--amber)" size={20} />
+
+            <div className="ev-timer-progress">
+              <div className="ev-timer-progress-fill" style={{ width: `${progressPct}%` }} />
+            </div>
+
+            <div className="ev-timer-controls">
+              {!timerRunning ? (
+                <button className="ev-timer-btn ev-timer-btn-start" onClick={startTimer}>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="5,3 19,12 5,21" /></svg>
+                  Start
+                </button>
+              ) : (
+                <button className="ev-timer-btn ev-timer-btn-pause" onClick={pauseTimer}>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
+                  Pause
+                </button>
+              )}
+              {timerMode && (
+                <button className="ev-timer-btn ev-timer-btn-reset" onClick={resetTimer}>Reset</button>
+              )}
+            </div>
           </div>
-          <div className="chip-row">
-            <Badge tone="gray">{event.country}</Badge>
-            <Badge tone="gray">{event.surface}</Badge>
-            <Badge tone="gray">
-              {event.start} – {event.end}
-            </Badge>
-            <Badge tone={event.status === "active" ? "green" : event.status === "completed" ? "blue" : "gray"}>{event.status.toUpperCase()}</Badge>
-            <Badge tone="gray">Multiplier ×{event.mult}</Badge>
-          </div>
-          <Card>
-            <SectionHeader
-              title={`Itinerary — ${event.name}`}
-              right={
-                <div style={{ fontSize: 11, color: "var(--text3)" }}>
-                  <span style={{ color: "var(--red)" }}>■ SS</span> <span style={{ color: "var(--amber)" }}>■ Service</span> <span style={{ color: "var(--text3)" }}>■ Liaison</span>
-                </div>
-              }
-            />
-            {stages.map((stage: any) => (
-              <div key={stage.id} className={`stage-row stage-${stage.type}`} style={stage.cancelled ? { opacity: 0.4 } : {}}>
-                <div className="stc">{stage.tc}</div>
-                <div style={{ flex: 1 }}>
-                  <div className="sname" style={stage.cancelled ? { textDecoration: "line-through" } : {}}>
-                    {stage.name}
-                  </div>
-                  {stage.note ? <div style={{ fontSize: 10, color: "var(--amber)", marginTop: 2 }}>{stage.note}</div> : null}
-                </div>
-                {stage.type === "ss" ? (
-                  <div className="sdist">
-                    <span style={{ color: "var(--red)" }}>{stage.km} km</span>
-                    <small>Eq: {stage.eq} km</small>
-                  </div>
-                ) : null}
-                {stage.type === "liaison" ? (
-                  <div className="sdist">
-                    <span style={{ color: "var(--blue)" }}>{stage.km} km</span>
-                    <small>liaison</small>
-                  </div>
-                ) : null}
-                {stage.type === "service" ? <div style={{ fontSize: 11, color: "var(--amber)" }}>SERVICE</div> : null}
-                {!stage.cancelled ? (
-                  <div style={{ minWidth: 120, textAlign: "right" }}>
-                    {stage.ms ? (
-                      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
-                        <span style={{ fontFamily: "var(--fh)", fontSize: 13, fontWeight: 600, color: "var(--green)" }}>
-                          {fmtTime(stage.stageDuration || 0)}
-                        </span>
-                        <span style={{ fontFamily: "var(--fm)", fontSize: 11, color: "var(--text3)" }}>
-                          Event: {fmtTime(stage.ms)}
-                        </span>
-                      </div>
-                    ) : (
-                      <Button small onClick={() => handleStageLog(stage)}>{timerMode ? "Log timer" : "Log time"}</Button>
-                    )}
-                  </div>
-                ) : null}
-                {stage.type === "ss" && !stage.cancelled ? (
-                  <button
-                    style={{ background: "none", border: "none", color: "var(--text3)", cursor: "pointer", fontSize: 16, padding: "0 4px" }}
-                    title="Cancel stage"
-                    onClick={() => cancelStage(stage.id)}
-                  >
-                    ×
-                  </button>
-                ) : null}
+
+          {/* Stats */}
+          <div className="ev-stats">
+            {[
+              { label: "SS Distance", value: `${event.ssKm} km`, color: "var(--red)" },
+              { label: "Liaison", value: `${totalLiaisonKm.toFixed(1)} km`, color: "var(--blue)" },
+              { label: "Completed", value: `${completedSS}/${ssStages.length}`, color: "var(--green)" },
+              { label: "Cancelled", value: String(cancelledCount), color: cancelledCount > 0 ? "var(--amber)" : "var(--text3)" },
+              { label: "Eq.km", value: String(event.eqKm), color: "var(--amber)" },
+            ].map(({ label, value, color }) => (
+              <div key={label} className="ev-stat">
+                <div className="ev-stat-label">{label}</div>
+                <div className="ev-stat-value" style={{ color }}>{value}</div>
               </div>
             ))}
-          </Card>
+          </div>
+
+          {/* Itinerary */}
+          <div className="ev-itinerary">
+            <div className="ev-itinerary-header">
+              <div className="ev-itinerary-title">Itinerary</div>
+              <div className="ev-itinerary-legend">
+                <div className="ev-itinerary-legend-item"><div className="ev-itinerary-legend-dot" style={{ background: "var(--red)" }} /> SS</div>
+                <div className="ev-itinerary-legend-item"><div className="ev-itinerary-legend-dot" style={{ background: "var(--amber)" }} /> Service</div>
+                <div className="ev-itinerary-legend-item"><div className="ev-itinerary-legend-dot" style={{ background: "var(--blue)" }} /> Liaison</div>
+              </div>
+            </div>
+
+            {stages.map((stage: any) => {
+              const isCompleted = stage.ms != null && !stage.cancelled;
+              const isCancelled = stage.cancelled;
+              const isService = stage.type === "service";
+              const isSS = stage.type === "ss";
+
+              // Service stage — full row with log capability
+              if (isService) {
+                return (
+                  <div key={stage.id} className="ev-stage" style={isCancelled ? { opacity: 0.4 } : { background: "rgba(230,81,0,.03)" }}>
+                    <div className={`ev-stage-num service ${isCompleted ? "completed" : ""}`}>
+                      {isCompleted ? "✓" : "⛽"}
+                    </div>
+                    <div className="ev-stage-info">
+                      <div className="ev-stage-name" style={{ color: "var(--amber)", fontWeight: 600, fontSize: 11, letterSpacing: 1, textTransform: "uppercase" as const }}>
+                        {stage.name}
+                      </div>
+                    </div>
+                    <div className="ev-stage-meta">
+                      <Badge tone="amber">SERVICE</Badge>
+                    </div>
+                    <div className="ev-stage-time">
+                      {isCompleted ? (
+                        <>
+                          <div className="ev-stage-time-val" style={{ color: "var(--green)" }}>{fmtTime(stage.stageDuration || 0)}</div>
+                          <div className="ev-stage-time-event">Event: {fmtTime(stage.ms)}</div>
+                        </>
+                      ) : (
+                        <div style={{ fontSize: 10, color: "var(--text3)" }}>—</div>
+                      )}
+                    </div>
+                    <div className="ev-stage-actions">
+                      {!isCompleted ? (
+                        <Button small onClick={() => handleStageLog(stage)}>
+                          {timerMode && timerValue > 0 ? "Capture" : "Log time"}
+                        </Button>
+                      ) : (
+                        <>
+                          <Button small onClick={() => handleStageLog(stage)}>Re-log</Button>
+                          <Button small onClick={() => resetStage(stage.id)} style={{ color: "var(--amber)", border: "1px solid rgba(230,81,0,.3)", background: "none" }}>Reset</Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div key={stage.id} className="ev-stage" style={isCancelled ? { opacity: 0.4 } : {}}>
+                  <div className={`ev-stage-num ${isSS ? "ss" : "liaison"} ${isCompleted ? "completed" : ""} ${isCancelled ? "cancelled" : ""}`}>
+                    {isCompleted ? "✓" : stage.tc}
+                  </div>
+
+                  <div className="ev-stage-info">
+                    <div className="ev-stage-type-badge" style={{ display: "none" }}>
+                      <Badge tone={isSS ? "red" : "blue"}>{isSS ? "SS" : "LC"}</Badge>
+                    </div>
+                    <div className={`ev-stage-name ${isCancelled ? "cancelled" : ""}`}>{stage.name}</div>
+                    {stage.note && <div className="ev-stage-note">{stage.note}</div>}
+                  </div>
+
+                  <div className="ev-stage-meta">
+                    <div className="ev-stage-km" style={{ color: isSS ? "var(--red)" : "var(--blue)" }}>{stage.km} km</div>
+                    {isSS && <div className="ev-stage-eq">Eq: {stage.eq}</div>}
+                    {!isSS && <div className="ev-stage-eq">liaison</div>}
+                  </div>
+
+                  <div className="ev-stage-time">
+                    {isCompleted ? (
+                      <>
+                        <div className="ev-stage-time-val" style={{ color: "var(--green)" }}>{fmtTime(stage.stageDuration || 0)}</div>
+                        <div className="ev-stage-time-event">Event: {fmtTime(stage.ms)}</div>
+                      </>
+                    ) : isCancelled ? (
+                      <div style={{ fontSize: 11, color: "var(--amber)", fontWeight: 500 }}>CANCELLED</div>
+                    ) : (
+                      <div style={{ fontSize: 10, color: "var(--text3)" }}>—</div>
+                    )}
+                  </div>
+
+                  <div className="ev-stage-actions">
+                    {!isCompleted && !isCancelled && (
+                      <Button small onClick={() => handleStageLog(stage)}>
+                        {timerMode && timerValue > 0 ? "Capture" : "Log time"}
+                      </Button>
+                    )}
+                    {isCompleted && (
+                      <>
+                        <Button small onClick={() => handleStageLog(stage)}>Re-log</Button>
+                        <Button small onClick={() => resetStage(stage.id)} style={{ color: "var(--amber)", border: "1px solid rgba(230,81,0,.3)", background: "none" }}>Reset</Button>
+                      </>
+                    )}
+                    {isCancelled && (
+                      <Button small onClick={() => uncancelStage(stage.id)} style={{ color: "var(--green)", border: "1px solid rgba(46,125,50,.3)", background: "none" }}>Restore</Button>
+                    )}
+                    {!isCancelled && !isCompleted && (
+                      <button className="icon-button" title="Cancel" onClick={() => cancelStage(stage.id)} style={{ color: "var(--text3)" }}>×</button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : (
         <EmptyState icon="🏁" title="No events yet" action={<Button red onClick={() => setShowAdd(true)}>Add Event</Button>} />
       )}
 
-      {logId ? (
-        (() => {
-          const currentStage = stages.find((entry: any) => entry.id === logId);
-          const previousCompletedStage = stages
-            .filter((s: any) => s.ord < currentStage?.ord && s.ms !== null && s.ms !== undefined && !s.cancelled)
-            .sort((a: any, b: any) => b.ord - a.ord)[0];
-          const [minsRaw, secsRaw] = tInput.split(":");
-          const mins = parseFloat(minsRaw) || 0;
-          const secs = parseFloat(secsRaw) || 0;
-          const previewMs = Math.round((mins * 60 + secs) * 1000);
-          const previewStageDuration = previewMs - (previousCompletedStage?.ms || 0);
-          return (
-            <Modal
-              title="Log Stage Time"
-              onClose={() => { setLogId(null); setTInput(""); }}
-              onSave={() => {
-                if (currentStage) logTime(currentStage);
-              }}
-              saveLabel="Log Time"
-            >
-              <div style={{ marginBottom: 24 }}>
-                <div style={{ fontSize: 13, color: "var(--text3)", marginBottom: 4 }}>STAGE</div>
-                <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text)", marginBottom: 2 }}>
-                  {currentStage?.tc} — {currentStage?.name}
-                </div>
-                {currentStage?.type === "ss" && (
-                  <div style={{ fontSize: 12, color: "var(--text2)" }}>
-                    <span style={{ color: "var(--red)" }}>{currentStage?.km} km</span> SS · {currentStage?.eq} Eq.km
-                  </div>
-                )}
-                {currentStage?.type === "liaison" && (
-                  <div style={{ fontSize: 12, color: "var(--text2)" }}>
-                    <span style={{ color: "var(--blue)" }}>{currentStage?.km} km</span> Liaison
-                  </div>
-                )}
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
-                {timerMode && timerValue > 0 ? (
-                  <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
-                    <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 6 }}>EVENT TIMER</div>
-                    <div style={{ fontFamily: "var(--fh)", fontSize: 24, color: "var(--amber)", fontWeight: 600 }}>
-                      {fmtTime(timerValue)}
-                    </div>
-                    <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 4 }}>Tap "Use Timer" to capture</div>
-                    <Button small red onClick={() => { if (currentStage) { logStageTime(currentStage, Math.round(timerValue), "timer"); setLogId(null); setTInput(""); } }} style={{ marginTop: 8, width: "100%" }}>
-                      Use Timer ({fmtTime(timerValue)})
-                    </Button>
-                  </div>
-                ) : (
-                  <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
-                    <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 6 }}>MANUAL ENTRY</div>
-                    <div style={{ fontSize: 12, color: "var(--text2)", lineHeight: 1.5 }}>
-                      Enter the event elapsed time below.
-                    </div>
-                  </div>
-                )}
+      {/* Log Time Modal */}
+      {logId && (() => {
+        const cs = stages.find((e: any) => e.id === logId);
+        if (!cs) return null;
+        const [m, s] = tInput.split(":");
+        const pvMs = Math.round(((parseFloat(m) || 0) * 60 + (parseFloat(s) || 0)) * 1000);
+        const pvDur = computeStageDuration(cs, pvMs);
+        return (
+          <Modal title="Log Stage Time" onClose={() => { setLogId(null); setTInput(""); }} onSave={() => logTime(cs)} saveLabel="Log Time">
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ fontSize: 10, color: "var(--text3)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>Stage</div>
+              <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text)", marginBottom: 4 }}>{cs.tc} — {cs.name}</div>
+              {cs.type === "ss" && <div style={{ fontSize: 12, color: "var(--text2)" }}><span style={{ color: "var(--red)" }}>{cs.km} km</span> · {cs.eq} Eq.km</div>}
+              {cs.type === "liaison" && <div style={{ fontSize: 12, color: "var(--text2)" }}><span style={{ color: "var(--blue)" }}>{cs.km} km</span> Liaison</div>}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
+              {timerMode && timerValue > 0 ? (
                 <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
-                  <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 6 }}>STAGE TIME</div>
-                  <div style={{ fontFamily: "var(--fh)", fontSize: 24, color: "var(--green)", fontWeight: 600 }}>
-                    {tInput ? fmtTime(previewStageDuration) : "—"}
-                  </div>
-                  <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 4 }}>This stage only</div>
+                  <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 6 }}>LIVE TIMER</div>
+                  <div style={{ fontFamily: "var(--fh)", fontSize: 26, color: "var(--green)" }}>{fmtTime(timerValue)}</div>
+                  <Button small red onClick={() => { logStageTime(cs, Math.round(timerValue)); setLogId(null); setTInput(""); }} style={{ marginTop: 8, width: "100%", justifyContent: "center" }}>Use Timer</Button>
                 </div>
+              ) : (
+                <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
+                  <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 6 }}>MANUAL ENTRY</div>
+                  <div style={{ fontSize: 12, color: "var(--text2)", lineHeight: 1.5 }}>Enter event elapsed time below.</div>
+                </div>
+              )}
+              <div style={{ background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 6, padding: 12 }}>
+                <div style={{ fontSize: 10, color: "var(--text3)", fontWeight: 500, marginBottom: 6 }}>STAGE TIME</div>
+                <div style={{ fontFamily: "var(--fh)", fontSize: 26, color: tInput ? "var(--green)" : "var(--text3)" }}>{tInput ? fmtTime(pvDur) : "—"}</div>
+                <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 4 }}>Duration for this stage</div>
               </div>
+            </div>
+            <Input label="Event Elapsed Time (MM:SS)" placeholder="e.g. 5:30" value={tInput} onChange={setTInput} />
+          </Modal>
+        );
+      })()}
 
-              <Input
-                label="Event Elapsed Time (MM:SS)"
-                placeholder="5:30"
-                value={tInput}
-                onChange={setTInput}
-              />
-            </Modal>
-          );
-        })
-      ) : null}
-
-      {showAdd ? (
+      {/* Add Event Modal */}
+      {showAdd && (
         <Modal title="Add Event" onClose={() => setShowAdd(false)} onSave={addEvent}>
           <div className="fg2">
-            <Input label="Event name" value={form.name} onChange={(value) => setForm((prev) => ({ ...prev, name: value }))} placeholder="Rally name" />
-            <Input label="Country" value={form.country} onChange={(value) => setForm((prev) => ({ ...prev, country: value }))} placeholder="Sweden" />
-            <Select label="Surface" value={form.surface} onChange={(value) => setForm((prev) => ({ ...prev, surface: value }))} options={["Gravel", "Asphalt", "Mixed"]} />
-            <Input label="Start date" type="date" value={form.start} onChange={(value) => setForm((prev) => ({ ...prev, start: value }))} />
-            <Input label="End date" type="date" value={form.end} onChange={(value) => setForm((prev) => ({ ...prev, end: value }))} />
-            <Input label="Time multiplier" type="number" step="0.1" value={String(form.mult)} onChange={(value) => setForm((prev) => ({ ...prev, mult: parseFloat(value) || 1 }))} placeholder="2.5" />
+            <Input label="Event name" value={form.name} onChange={(v) => setForm((p) => ({ ...p, name: v }))} placeholder="Rally name" />
+            <Input label="Country" value={form.country} onChange={(v) => setForm((p) => ({ ...p, country: v }))} placeholder="Sweden" />
+            <Select label="Surface" value={form.surface} onChange={(v) => setForm((p) => ({ ...p, surface: v }))} options={["Gravel", "Asphalt", "Mixed"]} />
+            <Input label="Start date" type="date" value={form.start} onChange={(v) => setForm((p) => ({ ...p, start: v }))} />
+            <Input label="End date" type="date" value={form.end} onChange={(v) => setForm((p) => ({ ...p, end: v }))} />
+            <Input label="Time multiplier" type="number" value={String(form.mult)} onChange={(v) => setForm((p) => ({ ...p, mult: parseFloat(v) || 1 }))} placeholder="2.5" />
           </div>
         </Modal>
-      ) : null}
+      )}
 
-      {showImport ? (
+      {/* Import Modal */}
+      {showImport && (
         <Modal title="Import Itinerary" onClose={() => setShowImport(false)} onSave={importItinerary}>
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 11, color: "var(--text2)", marginBottom: 8 }}>Paste your event details and itinerary below. Format: Event name, country, surface, start, end, multiplier, then stages with: TC, Name, Type (ss/service/liaison), Distance, EQ km</div>
-            <textarea
-              value={importText}
-              onChange={(e) => setImportText(e.target.value)}
-              placeholder="EVENT,Sweden,Gravel,2024-08-01,2024-08-03,2.5&#10;SS1,Test Stage,ss,15.2,50&#10;LC1,Liaison,liaison,8&#10;SERVICE,Service,service,0,0"
-              style={{ width: "100%", minHeight: 200, fontSize: 12, fontFamily: "var(--fm)", padding: 8, border: "1px solid var(--border)", borderRadius: 4, color: "var(--text)" }}
-            />
+            <div style={{ fontSize: 11, color: "var(--text2)", marginBottom: 8, lineHeight: 1.5 }}>Paste JSON or CSV. CSV headers: TC, Name, Type (ss/service/liaison), KM, EQ</div>
+            <textarea value={importText} onChange={(e) => setImportText(e.target.value)} className="fi" style={{ minHeight: 180, fontSize: 12, fontFamily: "var(--fm)" }}
+              placeholder={"SS1,Camp Moran 1,ss,24.35,60.88\nSS2,Mzabibu 1,ss,8.86,22.15\nSERVICE,Service A,service,0,0"} />
           </div>
           <div className="fg2">
-            <Input label="Event name override (optional)" value={importForm.name} onChange={(value) => setImportForm((prev) => ({ ...prev, name: value }))} placeholder="Leave blank to use imported name" />
-            <Input label="Country override (optional)" value={importForm.country} onChange={(value) => setImportForm((prev) => ({ ...prev, country: value }))} />
-            <Select label="Surface" value={importForm.surface} onChange={(value) => setImportForm((prev) => ({ ...prev, surface: value }))} options={["Gravel", "Asphalt", "Gravel/Fesh-fesh", "Mixed"]} />
+            <Input label="Event name (optional)" value={importForm.name} onChange={(v) => setImportForm((p) => ({ ...p, name: v }))} />
+            <Input label="Country (optional)" value={importForm.country} onChange={(v) => setImportForm((p) => ({ ...p, country: v }))} />
+            <Select label="Surface" value={importForm.surface} onChange={(v) => setImportForm((p) => ({ ...p, surface: v }))} options={["Gravel", "Asphalt", "Gravel/Fesh-fesh", "Mixed"]} />
           </div>
         </Modal>
-      ) : null}
+      )}
     </div>
   );
 }

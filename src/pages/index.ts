@@ -12,3 +12,4 @@ export { BenchmarkPage } from "./BenchmarkPage";
 export { LoginPage } from "./LoginPage";
 export { FailureModal } from "./FailureModal";
 export { PartsPage } from "./PartsPage";
+export { SettingsPage } from "./SettingsPage";

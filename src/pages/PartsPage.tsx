@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Badge,
   Button,
@@ -11,12 +11,14 @@ import {
 import { lifeOf, uid } from "../lib/stagetrack";
 import type { PageProps } from "./types";
 
-export function PartsPage({ store, carId, setModal, updateStore, notify }: PageProps) {
+export function PartsPage({ store, carId, setModal, updateStore, notify, highlightPartId, setHighlightPart }: PageProps) {
   const car = store.cars.find((c: any) => c.id === carId) || store.cars[0];
   const parts = store.parts.filter((p: any) => p.carId === car.id);
   const failures = store.failures.filter((f: any) => f.carId === car.id);
   const [sys, setSys] = useState("All");
   const [showAdd, setShowAdd] = useState(false);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [form, setForm] = useState({
     name: "",
     sys: "Suspension",
@@ -32,6 +34,40 @@ export function PartsPage({ store, carId, setModal, updateStore, notify }: PageP
 
   const sysList = ["All"].concat(Array.from(new Set(parts.map((p: any) => p.sys) as string[])));
   const filtered = sys === "All" ? parts : parts.filter((p: any) => p.sys === sys);
+
+  // Handle highlight from car diagram
+  useEffect(() => {
+    if (!highlightPartId) return;
+    // Find the matching part — by name or by system
+    const match = parts.find((p: any) =>
+      p.name.toLowerCase() === highlightPartId.toLowerCase() ||
+      p.sys.toLowerCase() === highlightPartId.toLowerCase()
+    );
+    if (match) {
+      // Auto-select the correct system tab
+      setSys(match.sys);
+      setHighlightId(match.id);
+      // Scroll to the part after a tick
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`part-${match.id}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+      // Clear highlight after 3s
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = setTimeout(() => {
+        setHighlightId(null);
+        setHighlightPart?.(null);
+      }, 3000);
+    } else {
+      // If it's a system name, just filter to that system
+      const sysMatch = sysList.find(s => s.toLowerCase() === highlightPartId.toLowerCase());
+      if (sysMatch) setSys(sysMatch);
+      setHighlightPart?.(null);
+    }
+    return () => { if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current); };
+  }, [highlightPartId]);
 
   function getSuggested(name: string) {
     const wf = failures.filter(
@@ -129,8 +165,9 @@ export function PartsPage({ store, carId, setModal, updateStore, notify }: PageP
                   const l = lifeOf(p.used, p.int);
                   const rem = p.int - p.used;
                   const sug = getSuggested(p.name);
+                  const isHighlighted = highlightId === p.id;
                   return (
-                    <tr key={p.id}>
+                    <tr key={p.id} id={`part-${p.id}`} style={isHighlighted ? { background: "rgba(46,125,50,.1)", transition: "background 0.3s", boxShadow: "inset 0 0 0 2px rgba(46,125,50,.3)" } : {}}>
                       <td>
                         <div className="tb">{p.name}</div>
                         <div style={{ fontSize: 10, color: "var(--text3)" }}>{p.sys}</div>
@@ -187,8 +224,9 @@ export function PartsPage({ store, carId, setModal, updateStore, notify }: PageP
           const l = lifeOf(p.used, p.int);
           const rem = p.int - p.used;
           const sug = getSuggested(p.name);
+          const isHighlighted = highlightId === p.id;
           return (
-            <div key={p.id} className="part-card">
+            <div key={p.id} id={`part-${p.id}`} className="part-card" style={isHighlighted ? { background: "rgba(46,125,50,.08)", border: "1px solid rgba(46,125,50,.3)", transition: "all 0.3s" } : {}}>
               <div className="part-card-header">
                 <div>
                   <div className="part-card-name">{p.name}</div>

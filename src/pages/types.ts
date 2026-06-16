@@ -6,4 +6,6 @@ export type PageProps = {
   setModal: (value: any) => void;
   updateStore: (updater: (store: any) => any) => void;
   notify: (title: string, sub?: string, type?: "ok" | "err") => void;
+  highlightPartId?: string | null;
+  setHighlightPart?: (id: string | null) => void;
 };
