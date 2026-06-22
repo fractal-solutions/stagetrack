@@ -138,7 +138,7 @@ export function PartsPage({ store, carId, setPage, setModal, updateStore, notify
       }];
       return { ...s, parts: updatedParts, cars: updatedCars, inventory: updatedInventory, replacements: updatedLog };
     });
-    notify("Part replaced", `${part.name} — stock deducted, wear reset`);
+    notify("Part replaced", `${part.name} — stock deducted, wear reset`, "ok", true);
   }
 
   return (

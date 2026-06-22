@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { lifeOf } from "../lib/stagetrack";
 
-export function CarDiagram({
+export const CarDiagram = memo(function CarDiagram({
   parts,
   onZoneClick,
 }: {
@@ -499,7 +499,7 @@ export function CarDiagram({
       </div>
     </div>
   );
-}
+});
 
 // ── Rally car body — wide arches, aggressive proportions ──
 const CX = 200;

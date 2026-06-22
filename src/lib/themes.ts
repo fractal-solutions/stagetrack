@@ -36,11 +36,11 @@ export const THEMES: Record<ThemeId, { label: string; vars: ThemeVars }> = {
   rally: {
     label: "Rally Red",
     vars: {
-      "--bg": "#0a0a0c", "--bg2": "#141418", "--bg3": "#1e1e24", "--bg4": "#28282f", "--bg5": "#32323a",
-      "--border": "#2a2a32", "--border2": "#3a3a44", "--text": "#f0f0f5", "--text2": "#b0b4c0", "--text3": "#6c7080",
-      "--sidebar-bg": "#0f0f14", "--topbar-bg": "rgba(10,10,12,0.90)",
-      "--card-shadow": "0 2px 8px rgba(239,68,68,0.08)", "--modal-shadow": "0 24px 80px rgba(0,0,0,0.6)",
-      "--bottom-nav-bg": "rgba(10,10,12,0.94)",
+      "--bg": "#05060a", "--bg2": "#0b0d14", "--bg3": "#12151e", "--bg4": "#1a1e2c", "--bg5": "#222838",
+      "--border": "#181c2a", "--border2": "#242a3c", "--text": "#eef0f6", "--text2": "#8892b0", "--text3": "#4a5270",
+      "--sidebar-bg": "#070910", "--topbar-bg": "rgba(5,6,10,0.95)",
+      "--card-shadow": "0 4px 24px rgba(0,0,0,0.5)", "--modal-shadow": "0 40px 120px rgba(0,0,0,0.8)",
+      "--bottom-nav-bg": "rgba(5,6,10,0.97)",
     },
   },
   forest: {

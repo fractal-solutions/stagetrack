@@ -102,7 +102,7 @@ export function InventoryPage({ store, updateStore, notify, highlightPartId, set
       ...current,
       inventory: current.inventory.filter((entry: any) => entry.id !== id),
     }));
-    notify("Item removed");
+    notify("Item removed", undefined, "ok", true);
   }
 
   const locations = [

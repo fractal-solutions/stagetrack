@@ -5,7 +5,7 @@ export type PageProps = {
   setPage: (value: string) => void;
   setModal: (value: any) => void;
   updateStore: (updater: (store: any) => any) => void;
-  notify: (title: string, sub?: string, type?: "ok" | "err") => void;
+  notify: (title: string, sub?: string, type?: "ok" | "err", undo?: boolean) => void;
   highlightPartId?: string | null;
   setHighlightPart?: (id: string | null) => void;
   restockPart?: { name: string; pn: string; sup: string } | null;

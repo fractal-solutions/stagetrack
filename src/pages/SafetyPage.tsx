@@ -28,7 +28,7 @@ export function SafetyPage({ store, carId, updateStore, notify }: PageProps) {
 
   function remove(id: string) {
     updateStore((current) => ({ ...current, safety: current.safety.filter((entry: any) => entry.id !== id) }));
-    notify("Removed");
+    notify("Removed", undefined, "ok", true);
   }
 
   const cats = ["Harness", "Helmet", "Suit", "Gloves", "Boots", "HANS", "Cage", "Fire System", "Extinguisher", "Fuel Cell", "Licence", "Vehicle Cert", "Other"];

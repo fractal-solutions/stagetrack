@@ -149,7 +149,56 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
           : entry
       ),
     }));
-    notify("Refuel removed");
+    notify("Refuel removed", undefined, "ok", true);
+  }
+
+  function printFuelPlan() {
+    const win = window.open("", "_blank");
+    if (!win) return;
+    const rows = enrichedSections.map((s: any) => {
+      const isSS = s.type === "ss";
+      return `<tr${s.isCompleted ? ' style="background:#f0fdf4"' : ""}${s.cancelled ? ' style="opacity:0.4"' : ""}>
+        <td style="font-weight:700;${isSS ? "color:#dc2626" : "color:#2563eb"}">${s.tc}</td>
+        <td style="font-weight:600">${s.name}</td>
+        <td style="text-transform:uppercase;font-size:10px;color:${isSS ? "#dc2626" : "#2563eb"}">${s.type}</td>
+        <td style="text-align:right;font-family:monospace">${s.km} km</td>
+        <td style="text-align:right;font-family:monospace">${s.L}L</td>
+        <td style="text-align:right;font-family:monospace">${s.isCompleted ? s.consumedL + "L" : `est: ${s.run}L`}</td>
+        <td style="text-align:center">${s.isCompleted ? '<span style="color:#16a34a">✓</span>' : ""}</td>
+      </tr>`;
+    }).join("\n");
+    win.document.write(`<!DOCTYPE html><html><head><title>${activeEvent.name} — Fuel Plan</title><style>
+      @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap');
+      body{font-family:'DM Mono',monospace;margin:24px;color:#1a1a1a;font-size:12px}
+      h1{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;margin:0 0 4px}
+      h2{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;margin:24px 0 8px;border-bottom:2px solid #ddd;padding-bottom:4px}
+      .summary{display:flex;gap:16px;margin:16px 0;padding:12px;background:#f8f8f8;border-radius:6px;border:1px solid #ddd}
+      .summary-item{text-align:center;flex:1}
+      .summary-item .label{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#888}
+      .summary-item .value{font-family:'Bebas Neue',sans-serif;font-size:24px;margin-top:2px}
+      table{width:100%;border-collapse:collapse;margin-bottom:16px}
+      th{text-align:left;padding:6px 8px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#888;border-bottom:2px solid #ddd;font-weight:700}
+      td{padding:6px 8px;border-bottom:1px solid #eee;font-size:11px}
+      .footer{margin-top:24px;padding-top:12px;border-top:1px solid #ddd;font-size:10px;color:#888}
+      @media print{body{margin:12px;font-size:11px}}
+    </style></head><body>
+      <h1>${activeEvent.name} — FUEL PLAN</h1>
+      <div style="font-size:11px;color:#666;margin-bottom:8px">${activeEvent.country} · ${activeEvent.surface} · ${activeEvent.start} – ${activeEvent.end}</div>
+      <div class="summary">
+        <div class="summary-item"><div class="label">SS Rate</div><div class="value" style="color:#dc2626">${ssRate} L/100</div></div>
+        <div class="summary-item"><div class="label">Liaison Rate</div><div class="value" style="color:#2563eb">${liRate} L/100</div></div>
+        <div class="summary-item"><div class="label">Total Fuel</div><div class="value" style="color:#d97706">${total}L</div></div>
+        <div class="summary-item"><div class="label">Tank</div><div class="value">${tank}L</div></div>
+        <div class="summary-item"><div class="label">Remaining</div><div class="value" style="color:${remainingFuel < 0 ? "#dc2626" : "#16a34a"}">${remainingFuel < 0 ? "EMPTY" : remainingFuel + "L"}</div></div>
+        <div class="summary-item"><div class="label">Stops Needed</div><div class="value">${Math.max(0, Math.ceil(total / tank) - 1)}</div></div>
+      </div>
+      <h2>STAGE-BY-STAGE BREAKDOWN</h2>
+      <table><thead><tr><th>TC</th><th>Name</th><th>Type</th><th>Distance</th><th>Fuel</th><th>Consumed</th><th>Done</th></tr></thead><tbody>${rows}</tbody></table>
+      ${refuels.length > 0 ? `<h2>REFUEL LOG</h2><table><thead><tr><th>Type</th><th>Amount</th><th>Time</th></tr></thead><tbody>${refuels.map((r: any) => `<tr><td>${r.type === "full" ? "FULL" : "PARTIAL"}</td><td>${r.type === "full" ? `Fill to ${tank}L` : `+${r.amount}L`}</td><td>${new Date(r.at).toLocaleString()}</td></tr>`).join("")}</tbody></table>` : ""}
+      <div class="footer">STAGETRACK — Rally Parts & Operations Management · Generated ${new Date().toLocaleDateString()}</div>
+    </body></html>`);
+    win.document.close();
+    win.print();
   }
 
   return (
@@ -209,6 +258,7 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
           right={
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <div style={{ fontSize: 10, color: "var(--text3)" }}>{ssRate} SS · {liRate} Liaison L/100km</div>
+              <Button onClick={printFuelPlan}>Print Fuel Plan</Button>
               <Button onClick={() => setShowRefuel(true)}>⛽ Log Refuel</Button>
             </div>
           }

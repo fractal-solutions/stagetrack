@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Badge, Button, Icon, Toast } from "./components/ui";
 import { cloneSeed, expiry, fmtTime, lifeOf, SEED, type StoreLike } from "./lib/stagetrack";
 import { loadStore, saveStore } from "./lib/api";
@@ -23,7 +23,7 @@ import {
 import "./index.css";
 
 type ModalState = { type: "failure"; data?: any } | null;
-type ToastState = { title: string; sub?: string; type: "ok" | "err" } | null;
+type ToastState = { title: string; sub?: string; type: "ok" | "err"; undo?: () => void } | null;
 type PageId =
   | "dashboard"
   | "cars"
@@ -201,21 +201,21 @@ function AppShell({
           </button>
           <span className="topbar-title">{PAGE_TITLES[page]}</span>
           {timerActive && activeEvent ? (
-            <div className="topbar-timer" style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 8, padding: "4px 10px", background: "rgba(34,197,94,.08)", border: "1px solid rgba(34,197,94,.2)", borderRadius: 6, cursor: "pointer" }} onClick={() => setPage("event")}>
-              <div className="ev-timer-dot active" style={{ width: 5, height: 5 }} />
-              <span style={{ fontFamily: "var(--fh)", fontSize: 16, color: "var(--green)", letterSpacing: 1 }}>{fmtTime(topbarTimerValue)}</span>
-              <span style={{ fontSize: 10, color: "var(--text3)", maxWidth: 80, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{activeEvent.name}</span>
+            <div className="topbar-timer" style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 8, padding: "5px 12px", background: "rgba(34,197,94,.08)", border: "1px solid rgba(34,197,94,.25)", borderRadius: 6, cursor: "pointer", boxShadow: "0 0 12px rgba(34,197,94,0.1)" }} onClick={() => setPage("event")}>
+              <div className="ev-timer-dot active" style={{ width: 6, height: 6 }} />
+              <span style={{ fontFamily: "var(--fh)", fontSize: 18, color: "var(--green)", letterSpacing: 2 }}>{fmtTime(topbarTimerValue)}</span>
+              <span style={{ fontSize: 10, color: "var(--text3)", maxWidth: 80, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: "var(--fm)" }}>{activeEvent.name}</span>
             </div>
           ) : (
             <>
-              {criticalCount > 0 ? <Badge tone="red">⚠ {criticalCount} critical</Badge> : null}
-              {expiredCount > 0 ? <Badge tone="red">⚠ {expiredCount} expired</Badge> : null}
+              {criticalCount > 0 ? <Badge tone="red">⚠ {criticalCount} CRITICAL</Badge> : null}
+              {expiredCount > 0 ? <Badge tone="red">⚠ {expiredCount} EXPIRED</Badge> : null}
             </>
           )}
           <span className="spacer" />
-          <span className="topbar-user desktop-only">{store.user.name}</span>
+          <span className="topbar-user desktop-only" style={{ fontFamily: "var(--fm)", letterSpacing: 0.5 }}>{store.user.name}</span>
           <button className="topbar-signout" type="button" onClick={onSignOut} aria-label="Sign out" title="Sign out">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="white" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="white" aria-hidden="true">
               <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
             </svg>
           </button>
@@ -259,10 +259,12 @@ export function App() {
   const [carId, setCarId] = useState("c1");
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [fabOpen, setFabOpen] = useState(false);
   const [modal, setModal] = useState<ModalState>(null);
   const [toast, setToast] = useState<ToastState>(null);
   const [highlightPartId, setHighlightPartId] = useState<string | null>(null);
   const [restockPart, setRestockPart] = useState<{ name: string; pn: string; sup: string } | null>(null);
+  const historyRef = useRef<StoreLike[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -304,11 +306,23 @@ export function App() {
   }, [toast]);
 
   const updateStore = (updater: (current: StoreLike) => StoreLike) => {
-    setStore((current) => (current ? updater(current) : current));
+    setStore((current) => {
+      if (!current) return current;
+      historyRef.current = [...historyRef.current.slice(-19), current];
+      return updater(current);
+    });
   };
 
-  const notify = (title: string, sub?: string, type: "ok" | "err" = "ok") => {
-    setToast({ title, sub, type });
+  const undo = () => {
+    const prev = historyRef.current.pop();
+    if (prev) {
+      setStore(prev);
+      notify("Undone", "Last action reverted");
+    }
+  };
+
+  const notify = (title: string, sub?: string, type: "ok" | "err" = "ok", withUndo = false) => {
+    setToast({ title, sub, type, undo: withUndo && historyRef.current.length > 0 ? undo : undefined });
   };
 
   if (!store) {
@@ -336,7 +350,7 @@ export function App() {
             setLoggedIn(true);
           }}
         />
-        {toast ? <Toast {...toast} /> : null}
+      {toast ? <Toast {...toast} undo={toast.undo} /> : null}
       </>
     );
   }
@@ -374,6 +388,79 @@ export function App() {
       >
         {renderedPage[page]}
       </AppShell>
+
+      {/* Quick Action FAB */}
+      {loggedIn && (
+        <div style={{ position: "fixed", bottom: 24, right: 24, zIndex: 100, display: "flex", flexDirection: "column-reverse", alignItems: "center", gap: 10 }}>
+          {/* Action items */}
+          {fabOpen && (
+            <div style={{ display: "flex", flexDirection: "column-reverse", gap: 8, alignItems: "flex-end" }}>
+              {[
+                { label: "Log Failure", icon: "⚠", color: "var(--red)", action: () => { setModal({ type: "failure", data: { carId } }); setFabOpen(false); } },
+                { label: "Log Refuel", icon: "⛽", color: "var(--amber)", action: () => { setPage("fuel" as PageId); setFabOpen(false); setTimeout(() => { window.dispatchEvent(new CustomEvent("fab-refuel")); }, 100); } },
+                { label: "Log Stage Time", icon: "⏱", color: "var(--green)", action: () => { setPage("event" as PageId); setFabOpen(false); } },
+                { label: "Add Part", icon: "🔧", color: "var(--blue)", action: () => { setPage("parts" as PageId); setFabOpen(false); } },
+              ].map((item, i) => (
+                <div
+                  key={item.label}
+                  onClick={item.action}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    background: "var(--bg2)",
+                    border: "1px solid var(--border2)",
+                    borderRadius: 8,
+                    padding: "8px 14px",
+                    cursor: "pointer",
+                    boxShadow: "0 4px 16px rgba(0,0,0,0.4)",
+                    transition: "all 0.15s",
+                    animation: `fabSlideIn 0.2s cubic-bezier(0.4,0,0.2,1) ${i * 0.05}s both`,
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.transform = "translateX(-4px)"; e.currentTarget.style.borderColor = item.color; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = "var(--border2)"; }}
+                >
+                  <span style={{ fontSize: 14 }}>{item.icon}</span>
+                  <span style={{ fontFamily: "var(--fh)", fontSize: 12, letterSpacing: 1, color: "var(--text)" }}>{item.label.toUpperCase()}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* FAB button */}
+          <button
+            onClick={() => setFabOpen(!fabOpen)}
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: "50%",
+              background: fabOpen ? "var(--bg3)" : "linear-gradient(135deg, var(--red), var(--red2))",
+              border: fabOpen ? "2px solid var(--border2)" : "2px solid rgba(255,51,51,0.5)",
+              color: fabOpen ? "var(--text)" : "#fff",
+              cursor: "pointer",
+              boxShadow: fabOpen ? "0 4px 16px rgba(0,0,0,0.3)" : "0 4px 24px rgba(255,51,51,0.4)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              transition: "all 0.2s cubic-bezier(0.4,0,0.2,1)",
+              transform: fabOpen ? "rotate(45deg)" : "none",
+              fontSize: 22,
+              lineHeight: 1,
+            }}
+          >
+            +
+          </button>
+        </div>
+      )}
+
+      {/* FAB animation */}
+      <style>{`
+        @keyframes fabSlideIn {
+          from { opacity: 0; transform: translateY(8px) scale(0.9); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+      `}</style>
+
       {modal?.type === "failure" ? (
         <FailureModal
           data={modal.data}

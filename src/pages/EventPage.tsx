@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { Badge, Button, EmptyState, Input, Modal, SectionHeader, Select } from "../components/ui";
 import { fmtTime, uid } from "../lib/stagetrack";
 import type { PageProps } from "./types";
 
-export function EventPage({ store, carId, setPage, updateStore, notify }: PageProps) {
+export const EventPage = memo(function EventPage({ store, carId, setPage, updateStore, notify }: PageProps) {
   const car = store.cars.find((entry: any) => entry.id === carId) ?? store.cars[0];
   const events = store.events.filter((entry: any) => entry.carId === car.id);
   const [selId, setSelId] = useState((events.find((entry: any) => entry.status === "active") || events[0] || {}).id || "");
@@ -19,6 +19,8 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
   const [timerStartedAt, setTimerStartedAt] = useState<number | null>(null);
   const [timerElapsed, setTimerElapsed] = useState(0);
   const [timerNow, setTimerNow] = useState(Date.now());
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [noteInput, setNoteInput] = useState("");
 
   useEffect(() => {
     const nextId = (events.find((entry: any) => entry.status === "active") || events[0] || {}).id || "";
@@ -152,7 +154,7 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
       cars: c.cars.map((ca: any) => ca.id === car.id ? { ...ca, totalEq: Math.max(0, (ca.totalEq || 0) - eq) } : ca),
       parts: c.parts.map((p: any) => p.carId === car.id ? { ...p, used: Math.max(0, p.used - eq) } : p),
     }));
-    notify("Stage reset", stage.name);
+    notify("Stage reset", stage.name, "ok", true);
   }
 
   function cancelStage(id: string) {
@@ -165,7 +167,7 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
       cars: c.cars.map((ca: any) => ca.id === car.id ? { ...ca, totalEq: Math.max(0, (ca.totalEq || 0) - eq) } : ca),
       parts: c.parts.map((p: any) => p.carId === car.id ? { ...p, used: Math.max(0, p.used - eq) } : p),
     }));
-    notify("Stage cancelled");
+    notify("Stage cancelled", undefined, "ok", true);
   }
 
   function uncancelStage(id: string) {
@@ -177,6 +179,15 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
         ? { ...e, cancelled: false, km: e._origKm ?? e.km, eq: e._origEq ?? e.eq, _origKm: undefined, _origEq: undefined } : e),
     }));
     notify("Stage restored", stage.name);
+  }
+
+  function saveNote(id: string) {
+    updateStore((c) => ({
+      ...c,
+      stages: c.stages.map((s: any) => s.id === id ? { ...s, note: noteInput } : s),
+    }));
+    setEditingNoteId(null);
+    setNoteInput("");
   }
 
   function startTimer() {
@@ -250,6 +261,57 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
   const timerSecs = Math.floor(timerValue / 1000);
   const timerMs = String(Math.floor((timerValue % 1000) / 10)).padStart(2, "0");
 
+  function printRoadbook() {
+    if (!event) return;
+    const win = window.open("", "_blank");
+    if (!win) return;
+    const ssTotal = ssStages.reduce((s: number, st: any) => s + (st.km || 0), 0);
+    const liTotal = stages.filter((s: any) => s.type === "liaison" && !s.cancelled).reduce((s: number, st: any) => s + (st.km || 0), 0);
+    const rows = stages.map((st: any) => {
+      const isSS = st.type === "ss";
+      const isService = st.type === "service";
+      return `<tr${st.cancelled ? ' style="opacity:0.4;text-decoration:line-through"' : ""}${st.ms != null ? ' style="background:#f0fdf4"' : ""}>
+        <td style="font-weight:700;text-align:center;${isSS ? "color:#dc2626" : isService ? "color:#d97706" : "color:#2563eb"}">${st.tc}</td>
+        <td style="font-weight:600">${st.name}${st.note ? `<br><small style="color:#666;font-weight:400">${st.note}</small>` : ""}</td>
+        <td style="text-transform:uppercase;font-size:11px;letter-spacing:1px;color:${isSS ? "#dc2626" : isService ? "#d97706" : "#2563eb"}">${st.type}</td>
+        <td style="text-align:right;font-family:monospace">${st.km} km</td>
+        <td style="text-align:right;font-family:monospace">${st.eq || "—"}</td>
+        <td style="text-align:center">${st.ms != null ? `<strong style="color:#16a34a">✓</strong> ${fmtTime(st.stageDuration || 0)}` : st.cancelled ? '<span style="color:#d97706">CANCELLED</span>' : "—"}</td>
+      </tr>`;
+    }).join("\n");
+    win.document.write(`<!DOCTYPE html><html><head><title>${event.name} — Roadbook</title><style>
+      @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap');
+      body{font-family:'DM Mono',monospace;margin:24px;color:#1a1a1a;font-size:12px}
+      h1{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;margin:0 0 4px}
+      h2{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;margin:24px 0 8px;border-bottom:2px solid #ddd;padding-bottom:4px}
+      .meta{display:flex;gap:24px;font-size:11px;color:#666;margin-bottom:16px}
+      .meta span{display:flex;align-items:center;gap:4px}
+      table{width:100%;border-collapse:collapse;margin-bottom:16px}
+      th{text-align:left;padding:6px 8px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#888;border-bottom:2px solid #ddd;font-weight:700}
+      td{padding:6px 8px;border-bottom:1px solid #eee;font-size:11px}
+      .footer{margin-top:24px;padding-top:12px;border-top:1px solid #ddd;font-size:10px;color:#888;display:flex;justify-content:space-between}
+      @media print{body{margin:12px;font-size:11px} h2{page-break-after:avoid}}
+    </style></head><body>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div><h1>${event.name}</h1><div style="font-size:12px;color:#666">${event.country} · ${event.surface}</div></div>
+        <div style="text-align:right"><div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px">Generated</div><div style="font-size:11px">${new Date().toLocaleDateString()}</div></div>
+      </div>
+      <div class="meta">
+        <span><strong>Start:</strong> ${event.start}</span>
+        <span><strong>End:</strong> ${event.end}</span>
+        <span><strong>Multiplier:</strong> ×${event.mult}</span>
+        <span><strong>SS Total:</strong> ${ssTotal.toFixed(1)} km</span>
+        <span><strong>Liaison Total:</strong> ${liTotal.toFixed(1)} km</span>
+        <span><strong>Eq.km:</strong> ${event.eqKm}</span>
+      </div>
+      <h2>ITINERARY</h2>
+      <table><thead><tr><th>TC</th><th>Name</th><th>Type</th><th>Distance</th><th>Eq.km</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="footer"><span>STAGETRACK — Rally Parts & Operations Management</span><span>${stages.length} stages · ${completedSS}/${ssStages.length} SS completed</span></div>
+    </body></html>`);
+    win.document.close();
+    win.print();
+  }
+
   return (
     <div>
       {/* Header */}
@@ -261,6 +323,7 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
               {events.map((ev: any) => <option key={ev.id} value={ev.id}>{ev.name}</option>)}
             </select>
           )}
+          {event && <Button onClick={printRoadbook}>Print Roadbook</Button>}
           <Button onClick={() => setShowImport(true)}>Import</Button>
           <Button icon="plus" red onClick={() => setShowAdd(true)}>Add Event</Button>
         </div>
@@ -371,6 +434,30 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
                       <div className="ev-stage-name" style={{ color: "var(--amber)", fontWeight: 600, fontSize: 11, letterSpacing: 1, textTransform: "uppercase" as const }}>
                         {stage.name}
                       </div>
+                      {editingNoteId === stage.id ? (
+                        <div style={{ display: "flex", gap: 4, marginTop: 4, alignItems: "center" }}>
+                          <input
+                            className="fi"
+                            value={noteInput}
+                            onChange={(e) => setNoteInput(e.target.value)}
+                            placeholder="Add note..."
+                            style={{ fontSize: 10, padding: "3px 8px", flex: 1, height: 24 }}
+                            onKeyDown={(e) => { if (e.key === "Enter") saveNote(stage.id); if (e.key === "Escape") { setEditingNoteId(null); setNoteInput(""); } }}
+                            autoFocus
+                          />
+                          <button onClick={() => saveNote(stage.id)} style={{ background: "var(--green)", border: "none", borderRadius: 4, color: "#fff", padding: "3px 8px", fontSize: 10, cursor: "pointer", fontWeight: 700 }}>✓</button>
+                          <button onClick={() => { setEditingNoteId(null); setNoteInput(""); }} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 4, color: "var(--text3)", padding: "3px 8px", fontSize: 10, cursor: "pointer" }}>×</button>
+                        </div>
+                      ) : (
+                        <div
+                          className="ev-stage-note"
+                          style={{ cursor: "pointer", opacity: stage.note ? 1 : 0.4 }}
+                          onClick={() => { setEditingNoteId(stage.id); setNoteInput(stage.note || ""); }}
+                          title="Click to add/edit note"
+                        >
+                          {stage.note || "+ Add note"}
+                        </div>
+                      )}
                     </div>
                     <div className="ev-stage-meta">
                       <Badge tone="amber">SERVICE</Badge>
@@ -412,7 +499,30 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
                       <Badge tone={isSS ? "red" : "blue"}>{isSS ? "SS" : "LC"}</Badge>
                     </div>
                     <div className={`ev-stage-name ${isCancelled ? "cancelled" : ""}`}>{stage.name}</div>
-                    {stage.note && <div className="ev-stage-note">{stage.note}</div>}
+                    {editingNoteId === stage.id ? (
+                      <div style={{ display: "flex", gap: 4, marginTop: 4, alignItems: "center" }}>
+                        <input
+                          className="fi"
+                          value={noteInput}
+                          onChange={(e) => setNoteInput(e.target.value)}
+                          placeholder="Add note..."
+                          style={{ fontSize: 10, padding: "3px 8px", flex: 1, height: 24 }}
+                          onKeyDown={(e) => { if (e.key === "Enter") saveNote(stage.id); if (e.key === "Escape") { setEditingNoteId(null); setNoteInput(""); } }}
+                          autoFocus
+                        />
+                        <button onClick={() => saveNote(stage.id)} style={{ background: "var(--green)", border: "none", borderRadius: 4, color: "#fff", padding: "3px 8px", fontSize: 10, cursor: "pointer", fontWeight: 700 }}>✓</button>
+                        <button onClick={() => { setEditingNoteId(null); setNoteInput(""); }} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 4, color: "var(--text3)", padding: "3px 8px", fontSize: 10, cursor: "pointer" }}>×</button>
+                      </div>
+                    ) : (
+                      <div
+                        className="ev-stage-note"
+                        style={{ cursor: "pointer", opacity: stage.note ? 1 : 0.4 }}
+                        onClick={() => { setEditingNoteId(stage.id); setNoteInput(stage.note || ""); }}
+                        title="Click to add/edit note"
+                      >
+                        {stage.note || "+ Add note"}
+                      </div>
+                    )}
                   </div>
 
                   <div className="ev-stage-meta">
@@ -532,4 +642,4 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
       )}
     </div>
   );
-}
+});

@@ -339,15 +339,43 @@ export function Toast({
   title,
   sub,
   type,
+  undo,
 }: {
   title: string;
   sub?: string;
   type: "ok" | "err";
+  undo?: () => void;
 }) {
   return (
     <div className={`notif notif-${type} show`}>
-      <div className="notif-title">{title}</div>
-      <div className="notif-sub">{sub ?? ""}</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div>
+          <div className="notif-title">{title}</div>
+          <div className="notif-sub">{sub ?? ""}</div>
+        </div>
+        {undo && (
+          <button
+            onClick={(e) => { e.stopPropagation(); undo(); }}
+            style={{
+              background: "none",
+              border: "1px solid var(--border2)",
+              borderRadius: 4,
+              padding: "4px 10px",
+              color: "var(--text)",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+              fontFamily: "var(--fh)",
+              letterSpacing: 1,
+              textTransform: "uppercase",
+              whiteSpace: "nowrap",
+              flexShrink: 0,
+            }}
+          >
+            Undo
+          </button>
+        )}
+      </div>
     </div>
   );
 }

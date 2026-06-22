@@ -26,7 +26,7 @@ export function EquipmentPage({ store, updateStore, notify }: PageProps) {
 
   function remove(id: string) {
     updateStore((current) => ({ ...current, equipment: (current.equipment || []).filter((entry: any) => entry.id !== id) }));
-    notify("Removed");
+    notify("Removed", undefined, "ok", true);
   }
 
   const sorted = equip.slice().sort((a: any, b: any) => {
