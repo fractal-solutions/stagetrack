@@ -4,13 +4,13 @@ import { THEMES, type ThemeId, applyTheme, setStoredTheme } from "../lib/themes"
 import type { PageProps } from "./types";
 
 const THEME_PREVIEWS: Record<ThemeId, { bg: string; fg: string; accent: string }> = {
-  light: { bg: "#f5f6f8", fg: "#1a1d23", accent: "#d32f2f" },
-  dark: { bg: "#1a1d24", fg: "#e8eaef", accent: "#d32f2f" },
-  midnight: { bg: "#111827", fg: "#f1f5f9", accent: "#d32f2f" },
-  rally: { bg: "#1a1a1a", fg: "#f5f5f5", accent: "#d32f2f" },
-  forest: { bg: "#142618", fg: "#d4e8d8", accent: "#2e7d32" },
+  light: { bg: "#f5f6f8", fg: "#1a1d23", accent: "#ef4444" },
+  dark: { bg: "#0c0d12", fg: "#eaedf3", accent: "#ef4444" },
+  midnight: { bg: "#111827", fg: "#f1f5f9", accent: "#ef4444" },
+  rally: { bg: "#0a0a0c", fg: "#f0f0f5", accent: "#ef4444" },
+  forest: { bg: "#142618", fg: "#d4e8d8", accent: "#22c55e" },
   gravel: { bg: "#362f28", fg: "#e8ddd0", accent: "#c8956a" },
-  tarmac: { bg: "#22262e", fg: "#e2e6ed", accent: "#5b8def" },
+  tarmac: { bg: "#161720", fg: "#e2e6ed", accent: "#3b82f6" },
   snow: { bg: "#e8edf4", fg: "#1a2332", accent: "#2563eb" },
 };
 
@@ -22,7 +22,7 @@ export function SettingsPage({ store, updateStore, notify }: PageProps) {
       const stored = localStorage.getItem("stagetrack-theme");
       if (stored && stored in THEMES) return stored as ThemeId;
     } catch {}
-    return "light";
+    return "rally";
   });
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
@@ -96,7 +96,7 @@ export function SettingsPage({ store, updateStore, notify }: PageProps) {
                   padding: 10,
                   cursor: "pointer",
                   transition: "all .15s",
-                  background: isActive ? "rgba(211,47,47,.06)" : "var(--bg3)",
+                  background: isActive ? "rgba(239,68,68,.08)" : "var(--bg3)",
                 }}
               >
                 <div style={{ display: "flex", gap: 4, marginBottom: 6 }}>
@@ -132,7 +132,7 @@ export function SettingsPage({ store, updateStore, notify }: PageProps) {
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <Button onClick={exportData} style={{ width: "100%", justifyContent: "center" }}>Export JSON</Button>
-            <Button style={{ color: "var(--red)", borderColor: "rgba(211,47,47,.3)", width: "100%", justifyContent: "center" }} onClick={resetData}>Reset to Demo</Button>
+            <Button style={{ color: "var(--red)", borderColor: "rgba(239,68,68,.3)", width: "100%", justifyContent: "center" }} onClick={resetData}>Reset to Demo</Button>
           </div>
         </Card>
 

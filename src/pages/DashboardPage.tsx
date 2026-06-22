@@ -110,7 +110,7 @@ export function DashboardPage({ store, carId, setPage, setModal, setHighlightPar
                 onMouseLeave={() => setHoveredSys(null)}
                 style={{
                   background: "var(--bg3)",
-                  border: `1px solid ${worst === "crit" ? "rgba(211,47,47,.3)" : worst === "warn" ? "rgba(230,81,0,.3)" : "var(--border)"}`,
+                  border: `1px solid ${worst === "crit" ? "rgba(239,68,68,.3)" : worst === "warn" ? "rgba(245,158,11,.3)" : "var(--border)"}`,
                   borderRadius: 8,
                   padding: "10px 12px",
                   cursor: "pointer",

@@ -167,7 +167,7 @@ export function InventoryPage({ store, updateStore, notify, highlightPartId, set
       </div>
 
       {stockTakeMode && (
-        <Card className="gap" style={{ borderLeft: "3px solid var(--amber)", background: "rgba(230,81,0,.03)" }}>
+        <Card className="gap" style={{ borderLeft: "3px solid var(--amber)", background: "rgba(245,158,11,.03)" }}>
           <div style={{ fontSize: 12, color: "var(--text2)", lineHeight: 1.6 }}>
             <strong style={{ color: "var(--amber)" }}>Stock Take Mode</strong> — Enter actual counted quantities for each location. Changes are saved immediately.
           </div>
@@ -195,7 +195,7 @@ export function InventoryPage({ store, updateStore, notify, highlightPartId, set
                 const total = entry.rCar + entry.mCar + entry.van + entry.pool;
                 const low = total < entry.min;
                 return (
-                  <tr key={entry.id} id={`inv-${entry.id}`} style={highlightId === entry.id ? { background: "rgba(46,125,50,.1)", boxShadow: "inset 0 0 0 2px rgba(46,125,50,.3)" } : low ? { background: "rgba(211,47,47,.03)" } : {}}>
+                   <tr key={entry.id} id={`inv-${entry.id}`} style={highlightId === entry.id ? { background: "rgba(34,197,94,.1)", boxShadow: "inset 0 0 0 2px rgba(34,197,94,.3)" } : low ? { background: "rgba(239,68,68,.03)" } : {}}>
                     <td data-label="Part" className="tb">{entry.name}</td>
                     <td data-label="Part No." className="tm" style={{ fontSize: 11 }}>{entry.pn || "—"}</td>
                     <td data-label="Supplier" style={{ fontSize: 12 }}>{entry.sup || "—"}</td>

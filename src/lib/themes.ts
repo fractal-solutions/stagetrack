@@ -16,11 +16,11 @@ export const THEMES: Record<ThemeId, { label: string; vars: ThemeVars }> = {
   dark: {
     label: "Dark",
     vars: {
-      "--bg": "#111318", "--bg2": "#1a1d24", "--bg3": "#22252e", "--bg4": "#2a2e38", "--bg5": "#343842",
-      "--border": "#2e323c", "--border2": "#3a3f4a", "--text": "#e8eaef", "--text2": "#a0a6b4", "--text3": "#636978",
-      "--sidebar-bg": "#1a1d24", "--topbar-bg": "rgba(26,29,36,0.92)",
-      "--card-shadow": "0 1px 3px rgba(0,0,0,0.3)", "--modal-shadow": "0 20px 60px rgba(0,0,0,0.5)",
-      "--bottom-nav-bg": "rgba(26,29,36,0.94)",
+      "--bg": "#0c0d12", "--bg2": "#14151c", "--bg3": "#1c1d26", "--bg4": "#242530", "--bg5": "#2e303c",
+      "--border": "#282a36", "--border2": "#343644", "--text": "#eaedf3", "--text2": "#a0a8b8", "--text3": "#636b80",
+      "--sidebar-bg": "#10111a", "--topbar-bg": "rgba(12,13,18,0.88)",
+      "--card-shadow": "0 2px 8px rgba(0,0,0,0.35)", "--modal-shadow": "0 24px 80px rgba(0,0,0,0.6)",
+      "--bottom-nav-bg": "rgba(12,13,18,0.94)",
     },
   },
   midnight: {
@@ -36,11 +36,11 @@ export const THEMES: Record<ThemeId, { label: string; vars: ThemeVars }> = {
   rally: {
     label: "Rally Red",
     vars: {
-      "--bg": "#0f0f0f", "--bg2": "#1a1a1a", "--bg3": "#252525", "--bg4": "#303030", "--bg5": "#3a3a3a",
-      "--border": "#2a2a2a", "--border2": "#3a3a3a", "--text": "#f5f5f5", "--text2": "#b0b0b0", "--text3": "#707070",
-      "--sidebar-bg": "#1a1a1a", "--topbar-bg": "rgba(26,26,26,0.92)",
-      "--card-shadow": "0 1px 3px rgba(211,47,47,0.08)", "--modal-shadow": "0 20px 60px rgba(0,0,0,0.5)",
-      "--bottom-nav-bg": "rgba(26,26,26,0.94)",
+      "--bg": "#0a0a0c", "--bg2": "#141418", "--bg3": "#1e1e24", "--bg4": "#28282f", "--bg5": "#32323a",
+      "--border": "#2a2a32", "--border2": "#3a3a44", "--text": "#f0f0f5", "--text2": "#b0b4c0", "--text3": "#6c7080",
+      "--sidebar-bg": "#0f0f14", "--topbar-bg": "rgba(10,10,12,0.90)",
+      "--card-shadow": "0 2px 8px rgba(239,68,68,0.08)", "--modal-shadow": "0 24px 80px rgba(0,0,0,0.6)",
+      "--bottom-nav-bg": "rgba(10,10,12,0.94)",
     },
   },
   forest: {
@@ -66,11 +66,11 @@ export const THEMES: Record<ThemeId, { label: string; vars: ThemeVars }> = {
   tarmac: {
     label: "Tarmac",
     vars: {
-      "--bg": "#1a1d23", "--bg2": "#22262e", "--bg3": "#2a2f38", "--bg4": "#333942", "--bg5": "#3c424c",
-      "--border": "#363c46", "--border2": "#444b56", "--text": "#e2e6ed", "--text2": "#9aa0ad", "--text3": "#6b7280",
-      "--sidebar-bg": "#22262e", "--topbar-bg": "rgba(34,38,46,0.92)",
-      "--card-shadow": "0 1px 4px rgba(0,0,0,0.25)", "--modal-shadow": "0 20px 60px rgba(0,0,0,0.5)",
-      "--bottom-nav-bg": "rgba(34,38,46,0.94)",
+      "--bg": "#111216", "--bg2": "#1a1b22", "--bg3": "#22232c", "--bg4": "#2c2d38", "--bg5": "#363744",
+      "--border": "#2a2c36", "--border2": "#3a3c48", "--text": "#e2e6ed", "--text2": "#9aa0ad", "--text3": "#6b7280",
+      "--sidebar-bg": "#161720", "--topbar-bg": "rgba(18,19,26,0.92)",
+      "--card-shadow": "0 2px 8px rgba(0,0,0,0.35)", "--modal-shadow": "0 24px 80px rgba(0,0,0,0.55)",
+      "--bottom-nav-bg": "rgba(18,19,26,0.94)",
     },
   },
   snow: {
@@ -92,7 +92,7 @@ export function getStoredTheme(): ThemeId {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
     if (stored && stored in THEMES) return stored as ThemeId;
   } catch {}
-  return "light";
+  return "rally";
 }
 
 export function setStoredTheme(id: ThemeId) {

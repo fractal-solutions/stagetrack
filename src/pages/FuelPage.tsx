@@ -185,7 +185,7 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
             <div style={{ fontFamily: "var(--fh)", fontSize: 22, color: "var(--red)" }}>{totalConsumed}L</div>
             <div style={{ fontSize: 9, color: "var(--text3)", marginTop: 2 }}>{progressPct.toFixed(0)}% of event</div>
           </div>
-          <div style={{ background: "var(--bg3)", border: `1px solid ${remainingFuel < 0 ? "rgba(211,47,47,.3)" : "var(--border)"}`, borderRadius: 6, padding: 12, textAlign: "center" }}>
+           <div style={{ background: "var(--bg3)", border: `1px solid ${remainingFuel < 0 ? "rgba(239,68,68,.3)" : "var(--border)"}`, borderRadius: 6, padding: 12, textAlign: "center" }}>
             <div style={{ fontSize: 9, color: "var(--text3)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>Remaining</div>
             <div style={{ fontFamily: "var(--fh)", fontSize: 22, color: remainingFuel < 0 ? "var(--red)" : remainingFuel < 10 ? "var(--amber)" : "var(--green)" }}>
               {remainingFuel < 0 ? "EMPTY" : `${remainingFuel}L`}
@@ -273,7 +273,7 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
           )}
         </div>
         {total <= totalAvailable ? (
-          <div style={{ padding: 10, background: "rgba(46,125,50,.06)", border: "1px solid rgba(46,125,50,.2)", borderRadius: 6, color: "var(--green)", fontSize: 12 }}>
+          <div style={{ padding: 10, background: "rgba(34,197,94,.06)", border: "1px solid rgba(34,197,94,.2)", borderRadius: 6, color: "var(--green)", fontSize: 12 }}>
             ✓ Sufficient fuel for the event ({totalAvailable}L available, {total}L needed)
           </div>
         ) : (
@@ -338,7 +338,7 @@ export function FuelPage({ store, carId, updateStore, notify }: PageProps) {
             </>
           )}
           {refuelType === "full" && (
-            <div style={{ padding: 10, background: "rgba(46,125,50,.06)", border: "1px solid rgba(46,125,50,.2)", borderRadius: 6, fontSize: 12, color: "var(--green)", marginTop: 4 }}>
+            <div style={{ padding: 10, background: "rgba(34,197,94,.06)", border: "1px solid rgba(34,197,94,.2)", borderRadius: 6, fontSize: 12, color: "var(--green)", marginTop: 4 }}>
               {tankLevel < tank ? `Will add ${Math.round((tank - tankLevel) * 10) / 10}L to fill to ${tank}L` : `Tank is already full at ${tank}L`}
             </div>
           )}

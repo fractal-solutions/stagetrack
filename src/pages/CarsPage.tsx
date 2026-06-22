@@ -312,7 +312,7 @@ export function CarsPage({ store, carId, setCarId, notify, updateStore }: PagePr
         {store.cars.map((entry: any) => {
           const active = entry.id === carId;
           return (
-            <Card key={entry.id} style={{ borderColor: active ? "var(--red)" : "var(--border)", background: active ? "rgba(211,47,47,.04)" : "var(--bg2)" }}>
+            <Card key={entry.id} style={{ borderColor: active ? "var(--red)" : "var(--border)", background: active ? "rgba(239,68,68,.05)" : "var(--bg2)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
                 <div>
                   <div className="car-card-title" style={{ fontFamily: "var(--fh)", fontSize: 22, letterSpacing: 1 }}>

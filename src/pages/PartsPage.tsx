@@ -191,7 +191,7 @@ export function PartsPage({ store, carId, setPage, setModal, updateStore, notify
                   const invItem = store.inventory.find((inv: any) => inv.pn && p.pn && inv.pn === p.pn);
                   const stock = invItem ? invItem.rCar + invItem.mCar + invItem.van + invItem.pool : 0;
                   return (
-                    <tr key={p.id} id={`part-${p.id}`} style={isHighlighted ? { background: "rgba(46,125,50,.1)", transition: "background 0.3s", boxShadow: "inset 0 0 0 2px rgba(46,125,50,.3)" } : {}}>
+                    <tr key={p.id} id={`part-${p.id}`} style={isHighlighted ? { background: "rgba(34,197,94,.1)", transition: "background 0.3s", boxShadow: "inset 0 0 0 2px rgba(34,197,94,.3)" } : {}}>
                       <td>
                         <div className="tb">{p.name}</div>
                         <div style={{ fontSize: 10, color: "var(--text3)" }}>{p.sys}</div>
@@ -234,7 +234,7 @@ export function PartsPage({ store, carId, setPage, setModal, updateStore, notify
                           {stock > 0 ? (
                             <Button small onClick={() => replacePart(p.id)}>Replace</Button>
                           ) : (
-                            <Button small onClick={() => { setRestockPart?.({ name: p.name, pn: p.pn || "", sup: p.sup || "" }); setPage("inventory"); }} style={{ color: "var(--amber)", border: "1px solid rgba(230,81,0,.3)", background: "none" }}>Restock</Button>
+                            <Button small onClick={() => { setRestockPart?.({ name: p.name, pn: p.pn || "", sup: p.sup || "" }); setPage("inventory"); }} style={{ color: "var(--amber)", border: "1px solid rgba(245,158,11,.3)", background: "none" }}>Restock</Button>
                           )}
                           <Button
                             small
@@ -263,7 +263,7 @@ export function PartsPage({ store, carId, setPage, setModal, updateStore, notify
           const sug = getSuggested(p.name);
           const isHighlighted = highlightId === p.id;
           return (
-            <div key={p.id} id={`part-${p.id}`} className="part-card" style={isHighlighted ? { background: "rgba(46,125,50,.08)", border: "1px solid rgba(46,125,50,.3)", transition: "all 0.3s" } : {}}>
+            <div key={p.id} id={`part-${p.id}`} className="part-card" style={isHighlighted ? { background: "rgba(34,197,94,.08)", border: "1px solid rgba(34,197,94,.3)", transition: "all 0.3s" } : {}}>
               <div className="part-card-header">
                 <div>
                   <div className="part-card-name">{p.name}</div>
@@ -327,7 +327,7 @@ export function PartsPage({ store, carId, setPage, setModal, updateStore, notify
                 {(() => { const invItem = store.inventory.find((inv: any) => inv.pn && p.pn && inv.pn === p.pn); const stock = invItem ? invItem.rCar + invItem.mCar + invItem.van + invItem.pool : 0; return stock > 0 ? (
                   <Button small onClick={() => replacePart(p.id)}>Replace</Button>
                 ) : (
-                  <Button small onClick={() => { setRestockPart?.({ name: p.name, pn: p.pn || "", sup: p.sup || "" }); setPage("inventory"); }} style={{ color: "var(--amber)", border: "1px solid rgba(230,81,0,.3)", background: "none" }}>Restock</Button>
+                  <Button small onClick={() => { setRestockPart?.({ name: p.name, pn: p.pn || "", sup: p.sup || "" }); setPage("inventory"); }} style={{ color: "var(--amber)", border: "1px solid rgba(245,158,11,.3)", background: "none" }}>Restock</Button>
                 ); })()}
                 <Button
                   small

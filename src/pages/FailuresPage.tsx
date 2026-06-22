@@ -144,7 +144,7 @@ export function FailuresPage({ store, carId, updateStore, notify }: PageProps) {
           </div>
           <Textarea label="Notes" value={form.notes} onChange={(value) => setForm((prev) => ({ ...prev, notes: value }))} />
           {form.mode === "impact" ? (
-            <div style={{ background: "rgba(211,47,47,.07)", border: "1px solid rgba(211,47,47,.25)", borderRadius: 4, padding: "8px 12px", fontSize: 12, color: "var(--red)", marginTop: 4 }}>
+            <div style={{ background: "rgba(239,68,68,.07)", border: "1px solid rgba(239,68,68,.2)", borderRadius: 6, padding: "8px 12px", fontSize: 12, color: "var(--red)", marginTop: 4 }}>
               Impact failures are excluded from interval learning calculations.
             </div>
           ) : null}

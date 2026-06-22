@@ -140,28 +140,30 @@ function AppShell({
             <span>STAGE</span>TRACK
           </div>
         </div>
-        {NAV_GROUPS.map((group) => (
-          <div key={group.label} className="nav-group">
-            <div className="nav-label">{group.label}</div>
-            {group.items.map((entry) => {
-              const badgeCount = entry.id === "parts" ? criticalCount : entry.id === "safety" ? expiredCount : 0;
-              return (
-                <div
-                  key={entry.id}
-                  className={`nav-item ${page === entry.id ? "active" : ""}`}
-                  onClick={() => {
-                    setPage(entry.id);
-                    setMobileNavOpen(false);
-                  }}
-                >
-                  <Icon name={entry.icon} size={15} />
-                  <span className="nav-label-text">{entry.label}</span>
-                  {badgeCount > 0 ? <span className="badge badge-red nav-badge">{badgeCount}</span> : null}
-                </div>
-              );
-            })}
-          </div>
-        ))}
+        <div className="sidebar-nav">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label} className="nav-group">
+              <div className="nav-label">{group.label}</div>
+              {group.items.map((entry) => {
+                const badgeCount = entry.id === "parts" ? criticalCount : entry.id === "safety" ? expiredCount : 0;
+                return (
+                  <div
+                    key={entry.id}
+                    className={`nav-item ${page === entry.id ? "active" : ""}`}
+                    onClick={() => {
+                      setPage(entry.id);
+                      setMobileNavOpen(false);
+                    }}
+                  >
+                    <Icon name={entry.icon} size={15} />
+                    <span className="nav-label-text">{entry.label}</span>
+                    {badgeCount > 0 ? <span className="badge badge-red nav-badge">{badgeCount}</span> : null}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
         <div className="sidebar-bottom">
           <div
             className={`nav-item ${page === "settings" ? "active" : ""}`}
@@ -199,7 +201,7 @@ function AppShell({
           </button>
           <span className="topbar-title">{PAGE_TITLES[page]}</span>
           {timerActive && activeEvent ? (
-            <div className="topbar-timer" style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 8, padding: "4px 10px", background: "rgba(46,125,50,.08)", border: "1px solid rgba(46,125,50,.2)", borderRadius: 6, cursor: "pointer" }} onClick={() => setPage("event")}>
+            <div className="topbar-timer" style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 8, padding: "4px 10px", background: "rgba(34,197,94,.08)", border: "1px solid rgba(34,197,94,.2)", borderRadius: 6, cursor: "pointer" }} onClick={() => setPage("event")}>
               <div className="ev-timer-dot active" style={{ width: 5, height: 5 }} />
               <span style={{ fontFamily: "var(--fh)", fontSize: 16, color: "var(--green)", letterSpacing: 1 }}>{fmtTime(topbarTimerValue)}</span>
               <span style={{ fontSize: 10, color: "var(--text3)", maxWidth: 80, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{activeEvent.name}</span>
@@ -315,6 +317,11 @@ export function App() {
         <div className="login-box">
           <div className="login-logo"><span>STAGE</span>TRACK</div>
           <div className="login-tag">Loading secure rally workspace...</div>
+          <div style={{ display: "flex", gap: 4, marginTop: 16 }}>
+            <div style={{ width: 24, height: 3, borderRadius: 2, background: "var(--red)", animation: "badgePulse 1.5s ease-in-out infinite" }} />
+            <div style={{ width: 16, height: 3, borderRadius: 2, background: "var(--amber)", animation: "badgePulse 1.5s ease-in-out infinite 0.2s" }} />
+            <div style={{ width: 8, height: 3, borderRadius: 2, background: "var(--green)", animation: "badgePulse 1.5s ease-in-out infinite 0.4s" }} />
+          </div>
         </div>
       </div>
     );

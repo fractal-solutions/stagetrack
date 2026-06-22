@@ -363,7 +363,7 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
               // Service stage — full row with log capability
               if (isService) {
                 return (
-                  <div key={stage.id} className="ev-stage" style={isCancelled ? { opacity: 0.4 } : { background: "rgba(230,81,0,.03)" }}>
+                  <div key={stage.id} className="ev-stage" style={isCancelled ? { opacity: 0.4 } : { background: "rgba(245,158,11,.03)" }}>
                     <div className={`ev-stage-num service ${isCompleted ? "completed" : ""}`}>
                       {isCompleted ? "✓" : "⛽"}
                     </div>
@@ -393,7 +393,7 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
                       ) : (
                         <>
                           <Button small onClick={() => handleStageLog(stage)}>Re-log</Button>
-                          <Button small onClick={() => resetStage(stage.id)} style={{ color: "var(--amber)", border: "1px solid rgba(230,81,0,.3)", background: "none" }}>Reset</Button>
+                          <Button small onClick={() => resetStage(stage.id)} style={{ color: "var(--amber)", border: "1px solid rgba(245,158,11,.3)", background: "none" }}>Reset</Button>
                         </>
                       )}
                     </div>
@@ -443,11 +443,11 @@ export function EventPage({ store, carId, setPage, updateStore, notify }: PagePr
                     {isCompleted && (
                       <>
                         <Button small onClick={() => handleStageLog(stage)}>Re-log</Button>
-                        <Button small onClick={() => resetStage(stage.id)} style={{ color: "var(--amber)", border: "1px solid rgba(230,81,0,.3)", background: "none" }}>Reset</Button>
+                        <Button small onClick={() => resetStage(stage.id)} style={{ color: "var(--amber)", border: "1px solid rgba(245,158,11,.3)", background: "none" }}>Reset</Button>
                       </>
                     )}
                     {isCancelled && (
-                      <Button small onClick={() => uncancelStage(stage.id)} style={{ color: "var(--green)", border: "1px solid rgba(46,125,50,.3)", background: "none" }}>Restore</Button>
+                      <Button small onClick={() => uncancelStage(stage.id)} style={{ color: "var(--green)", border: "1px solid rgba(34,197,94,.3)", background: "none" }}>Restore</Button>
                     )}
                     {!isCancelled && !isCompleted && (
                       <button className="icon-button" title="Cancel" onClick={() => cancelStage(stage.id)} style={{ color: "var(--text3)" }}>×</button>

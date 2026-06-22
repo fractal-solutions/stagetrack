@@ -33,7 +33,7 @@ export function BenchmarkPage({ store, carId }: PageProps) {
 
   return (
     <div>
-      <Card className="gap" style={{ background: "rgba(21,101,192,.04)", borderColor: "rgba(21,101,192,.2)" }}>
+      <Card className="gap" style={{ background: "rgba(59,130,246,.04)", borderColor: "rgba(59,130,246,.2)" }}>
         <div style={{ fontSize: 13, color: "var(--text2)" }}>
           <strong style={{ color: "var(--blue)" }}>Benchmarking</strong> — This view now blends live event logs with the car’s maintenance history, so the numbers stay tied to the workflow you are actually using. Community aggregation can layer in later without changing the layout.
         </div>
